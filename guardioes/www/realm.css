@@ -12,12 +12,55 @@ button,
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+#m {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  line-height: 1.5;
+  overflow: auto;
+}
+#m button {
+  width: 230px;
+  transition: transform 0.1s;
+}
+#m button:active {
+  transform: scale(0.94);
+}
+#m > h1,
+#m > div {
+  width: 100%;
+}
+#m > canvas {
+  display: block;
+  margin: 0 calc(50% - 100px);
+}
+#m > div:empty {
+  display: none;
+}
+#m .grid h3 {
+  width: 100%;
+}
+#m input {
+  width: 200px;
+  vertical-align: middle;
+}
 #m:not(.hall) {
   background:
     linear-gradient(95deg, #080f25ee, #151635da),
     url(art/ren.webp) center 45% / cover !important;
   align-content: safe center;
-  padding: 10px;
+  padding: calc(10px + env(safe-area-inset-top))
+    calc(10px + env(safe-area-inset-right))
+    calc(10px + env(safe-area-inset-bottom))
+    calc(10px + env(safe-area-inset-left));
 }
 #m:not(.hall) button,
 #p button,
@@ -43,6 +86,7 @@ button,
   border: 0;
   background: #08132a99;
   margin: 4px 5%;
+  width: auto;
 }
 #m .grid {
   max-height: 58vh;
@@ -51,11 +95,13 @@ button,
   width: clamp(145px, 21vw, 280px);
 }
 #m.hall {
-  display: grid !important;
   grid-template-columns: 1fr 1fr;
   gap: 1.35vh 1vw;
   align-content: safe center;
-  padding: 2vh 3vw 2vh 58vw;
+  padding: calc(2vh + env(safe-area-inset-top))
+    calc(3vw + env(safe-area-inset-right))
+    calc(2vh + env(safe-area-inset-bottom))
+    calc(58vw + env(safe-area-inset-left));
   background:
     linear-gradient(
       90deg,
@@ -66,9 +112,6 @@ button,
     ),
     url(art/ren.webp) left center / 61% 100% no-repeat,
     #080f25 !important;
-}
-#m.hall[style*="none"] {
-  display: none !important;
 }
 #m.hall > h1,
 #m.hall > div,
@@ -103,7 +146,7 @@ button,
   position: relative;
   width: 100%;
   height: 8.4vh;
-  min-height: 32px;
+  min-height: 36px;
   padding: 0;
   margin: 0;
   font: 600 min(1.65vw, 3.7vh) system-ui;
@@ -175,6 +218,8 @@ button,
   width: clamp(142px, 21vw, 250px);
   background: #0e162b;
   border-left: 1px solid #ccac72;
+  padding: 6px calc(6px + env(safe-area-inset-right))
+    calc(6px + env(safe-area-inset-bottom)) 6px;
 }
 #bar {
   height: min(17vh, 84px);
@@ -283,7 +328,10 @@ button,
 @media (max-width: 700px), (max-height: 420px) {
   #m.hall {
     grid-template-columns: 1fr;
-    padding: 3vh 5vw;
+    padding: calc(3vh + env(safe-area-inset-top))
+      calc(5vw + env(safe-area-inset-right))
+      calc(3vh + env(safe-area-inset-bottom))
+      calc(5vw + env(safe-area-inset-left));
     background:
       linear-gradient(180deg, #070b1ecc 30%, #080f25f0 78%),
       url(art/ren.webp) center 30% / cover no-repeat,
@@ -333,14 +381,42 @@ button.portrait span {
   background-size: 400% 300%;
   border-radius: 4px;
 }
-#m.det button {
+#m.det {
+  grid-template-columns: 40% 1fr 1fr;
+  grid-auto-rows: min-content;
+  gap: 4px;
+  align-content: safe center;
+  padding: calc(6px + env(safe-area-inset-top))
+    calc(6px + env(safe-area-inset-right))
+    calc(6px + env(safe-area-inset-bottom))
+    calc(6px + env(safe-area-inset-left));
+}
+#m.det > canvas {
+  grid-column: 1;
+  grid-row: 1 / span 5;
+  width: 100%;
+  height: 94vh;
+  object-fit: contain;
+  margin: 0;
+}
+#m.det > h1,
+#m.det > div:not(.grid) {
+  grid-column: 2/4;
+  margin: 0;
+  max-width: 100%;
+  width: auto;
+  font-size: 13px;
+}
+#m.det > h1 {
+  font-size: 24px;
+}
+#m.det > button {
+  width: 100%;
+  margin: 0;
   min-height: 36px;
 }
 #m.det > button:last-child {
   grid-column: auto;
-}
-#m.det > canvas {
-  grid-row: 1 / span 5;
 }
 #m .grid {
   align-content: flex-start;
@@ -382,9 +458,6 @@ button.portrait span {
   content: "✦";
   font-size: 0.7em;
   margin: 0 1em;
-}
-#m.det[style*="flex"] {
-  align-content: safe center;
 }
 #m .grid {
   padding-bottom: 10px;
@@ -434,8 +507,28 @@ button.portrait span {
 #gear {
   display: none;
 }
+#gear.is-visible {
+  display: block;
+}
 .dust {
   will-change: transform;
+}
+@media (max-width: 600px) {
+  #m.det {
+    grid-template-columns: 1fr;
+  }
+  #m.det > canvas {
+    grid-column: 1;
+    grid-row: auto;
+    height: auto;
+    max-height: 42vh;
+  }
+  #m.det > h1,
+  #m.det > div:not(.grid),
+  #m.det > button,
+  #m.det > button:last-child {
+    grid-column: 1;
+  }
 }
 #m.hall:before {
   will-change: opacity, transform;

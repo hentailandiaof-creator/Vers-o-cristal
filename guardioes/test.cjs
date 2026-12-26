@@ -29,25 +29,131 @@ for (const s of w.document.scripts) {
     { filename: path },
   );
 }
+assert.equal(w.document.title, "Guardiões do Cristal");
+assert(
+  w.document.head.querySelector('link[rel="stylesheet"][href="realm.css"]'),
+);
+assert(
+  w.document
+    .querySelector('meta[name="viewport"]')
+    .content.includes("viewport-fit=cover"),
+);
+const expectedScripts = [
+  "js/save.js",
+  "js/game.js",
+  "js/music.js",
+  "js/projectiles.js",
+  "js/maps.js",
+  "js/navigation.js",
+  "js/wardrobe.js",
+  "js/inventory.js",
+  "js/collection.js",
+  "js/illustration.js",
+  "js/settings.js",
+  "js/waves.js",
+  "js/abilities.js",
+  "js/combat.js",
+  "js/drawing.js",
+  "js/heroes.js",
+  "js/scenery.js",
+  "js/effects.js",
+  "js/enemies.js",
+  "js/render.js",
+  "js/towers.js",
+  "js/loop.js",
+  "js/skins.js",
+  "js/progress.js",
+  "js/audio.js",
+  "js/campaign.js",
+  "js/roulette.js",
+  "js/realm.js",
+  "js/battle.js",
+  "js/chronicles.js",
+  "js/boot.js",
+];
+assert.deepEqual(
+  [...w.document.scripts].map((s) => s.getAttribute("src")),
+  expectedScripts,
+);
+const realmCss = fs.readFileSync("www/realm.css", "utf8");
+assert(realmCss.includes("#gear.is-visible"));
+assert(!realmCss.includes("[style*="));
+assert(!html.includes("#m.det[style"));
+for (const file of [
+  "0.webp",
+  "1.webp",
+  "2.webp",
+  "3.webp",
+  "4.webp",
+  "5.webp",
+  "6.webp",
+  "7.webp",
+  "8.webp",
+  "9.webp",
+  "10.webp",
+  "enemies.webp",
+  "icons.webp",
+  "party0.webp",
+  "party1.webp",
+  "party2.webp",
+  "party3.webp",
+  "ren.webp",
+])
+  assert(fs.existsSync("www/art/" + file), file);
 assert.equal(w.H.length, 40);
 assert.equal(w.CH.length, 9);
 assert.equal(w.M.className, "hall");
+assert.equal(w.M.style.display, "grid");
+assert(!w.M.textContent.includes("⚔ Jogar"));
+assert(!w.M.textContent.includes("⚔ Campanha"));
 for (let i = 0; i < 11; i++) {
   w.home();
+  assert.equal(w.M.className, "hall");
+  assert.equal(w.M.style.display, "grid");
   w.M.querySelectorAll("button")[i].click();
   if (i === 2) assert.equal(w.M.style.display, "none");
-  else assert.notEqual(w.M.className, "hall", i);
+  else {
+    assert.notEqual(w.M.className, "hall", i);
+    assert.notEqual(w.M.style.display, "none", i);
+    if (i === 10) {
+      assert.match(w.M.textContent, /Configurações/);
+      assert.match(w.M.textContent, /Gráficos:/);
+    }
+  }
 }
+w.home();
+assert.equal(w.M.className, "hall");
+assert.equal(w.M.style.display, "grid");
+w.S.over = false;
+w.M.style.display = "none";
+w.updateGear();
+assert(w.GB.classList.contains("is-visible"));
+assert.equal(w.GB.style.display, "");
+w.M.style.display = "flex";
+w.updateGear();
+assert(!w.GB.classList.contains("is-visible"));
+w.M.style.display = "none";
+w.S.over = true;
+w.updateGear();
+assert(!w.GB.classList.contains("is-visible"));
+w.home();
 for (let k = 0; k < 40; k++) {
   w.xp[k] = 2400;
   w.detail(k);
+  assert.equal(w.M.className, "det");
+  assert.equal(w.M.style.display, "grid");
+  assert.equal(w.M.querySelectorAll("canvas").length, 1);
   for (const sk of w.skinlist(k)) {
     w.eqs[k] = sk;
     w.face(k, 80, 80, 1);
     w.detail(k);
+    assert.equal(w.M.className, "det");
+    assert.equal(w.M.style.display, "grid");
   }
 }
 w.home();
+assert.equal(w.M.className, "hall");
+assert.equal(w.M.style.display, "grid");
 w.M.querySelector("button").click();
 w.M.querySelector("button").click();
 assert.equal(w.S.over, false);
@@ -207,5 +313,8 @@ for (let i = 0; i < 40; i++)
 assert.equal(melodies.size, 120);
 console.log(
   "OK: 135 ondas com eliminações simuladas, chefes, fase secreta, infinito, derrota, duplicatas, garantia, relíquia, talentos e 120 sequências de som.",
+);
+console.log(
+  "OK: menu hall, CSS/scripts, artes, navegação, detalhes e botão de configurações validados.",
 );
 w.close();

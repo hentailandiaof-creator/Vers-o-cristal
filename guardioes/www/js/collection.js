@@ -246,6 +246,7 @@ function detail(k) {
   );
   M.insertBefore(c, M.children[2]);
   M.className = "det";
+  M.style.display = "grid";
   var cx = c.getContext("2d"),
     auto = true;
   c.width = 600;

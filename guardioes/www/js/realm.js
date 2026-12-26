@@ -40,6 +40,7 @@ function hall() {
     ],
   );
   M.className = "hall";
+  M.style.display = "grid";
   M.scrollTop = 0;
   M.querySelectorAll("button").forEach((button, n) => {
     button.style.animationDelay = Math.min(n * 45, 450) + "ms";
@@ -57,7 +58,7 @@ function hall() {
     M.append(mote);
   }
 }
-home = hall;
+window.home = hall;
 const oldConfig = config;
 config = function () {
   oldConfig();

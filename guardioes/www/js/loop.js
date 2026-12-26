@@ -1,7 +1,15 @@
 var last = 0;
+function updateGear() {
+  var show =
+    !document.hidden &&
+    M.style.display === "none" &&
+    !!S &&
+    !S.over;
+  GB.classList.toggle("is-visible", show);
+}
 function loop(n) {
   if (document.hidden || M.style.display !== "none") {
-    GB.style.display = "none";
+    updateGear();
     last = n;
     setTimeout(() => requestAnimationFrame(loop), 150);
     return;
@@ -30,8 +38,6 @@ function loop(n) {
     draw();
     bossBar();
   }
-  var mv = M.style.display != "none";
-  if (GB.style.display !== (mv ? "none" : "block"))
-    GB.style.display = mv ? "none" : "block";
+  updateGear();
   requestAnimationFrame(loop);
 }
