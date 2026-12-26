@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Guardiões do Cristal</string>
+    <string name="title_activity_main">Guardiões do Cristal</string>
+    <string name="package_name">com.guardioes.cristal.teste</string>
+    <string name="custom_url_scheme">com.guardioes.cristal.teste</string>
+</resources>

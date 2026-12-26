@@ -1,0 +1,332 @@
+html,
+body {
+  background: #080e23;
+  touch-action: manipulation;
+}
+body {
+  font-family: system-ui, sans-serif;
+}
+button,
+.card {
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#m:not(.hall) {
+  background:
+    linear-gradient(95deg, #080f25ee, #151635da),
+    url(art/ren.webp) center 45% / cover !important;
+  align-content: safe center;
+  padding: 10px;
+}
+#m:not(.hall) button,
+#p button,
+#cfgp button {
+  font: 600 clamp(12px, 3.6vh, 17px) system-ui !important;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  background: linear-gradient(160deg, #28426a, #121c3a) !important;
+  color: #fff6df !important;
+  border: 1px solid #bc9a67 !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 0 12px #6ca4fe26 !important;
+  animation: appear 0.2s both !important;
+  padding: 9px;
+}
+#m:not(.hall) h1 {
+  font: bold clamp(18px, 5vh, 36px) Georgia;
+  color: #ffeab6;
+  animation: none;
+  text-shadow: 0 2px 10px #000;
+}
+#m:not(.hall) > div:not(.grid) {
+  border: 0;
+  background: #08132a99;
+  margin: 4px 5%;
+}
+#m .grid {
+  max-height: 58vh;
+}
+#m .grid button {
+  width: clamp(145px, 21vw, 280px);
+}
+#m.hall {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.35vh 1vw;
+  align-content: safe center;
+  padding: 2vh 3vw 2vh 58vw;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 24%,
+      #09102b22 41%,
+      #080f25f5 58%,
+      #0e1632 100%
+    ),
+    url(art/ren.webp) left center / 61% 100% no-repeat,
+    #080f25 !important;
+}
+#m.hall[style*="none"] {
+  display: none !important;
+}
+#m.hall > h1,
+#m.hall > div,
+#m.hall > button:first-of-type {
+  grid-column: 1/-1;
+}
+#m.hall h1 {
+  font: 700 min(4.1vw, 8vh)/0.96 Georgia;
+  letter-spacing: 0.045em;
+  color: #ffedb6;
+  text-shadow:
+    0 3px 1px #804826,
+    0 0 18px #ebb95a55;
+  animation: appear 0.5s;
+}
+#m.hall h1 small {
+  display: block;
+  font-size: 0.64em;
+  letter-spacing: 0.19em;
+  line-height: 1.25;
+}
+#m.hall > div:not(.grid) {
+  margin: 0 auto;
+  max-width: 100%;
+  font-size: min(1.55vw, 3.4vh);
+  background: none;
+  border: 0;
+  color: #a6f3ff;
+  padding: 0;
+}
+#m.hall button {
+  position: relative;
+  width: 100%;
+  height: 8.4vh;
+  min-height: 32px;
+  padding: 0;
+  margin: 0;
+  font: 600 min(1.65vw, 3.7vh) system-ui;
+  text-transform: none;
+  background: linear-gradient(115deg, #324a78, #152344) !important;
+  border: 1px solid #8a9db6 !important;
+  box-shadow:
+    inset 0 0 0 3px #0b142b77,
+    0 4px 8px #040719 !important;
+  border-radius: 4px !important;
+  color: #f8efff !important;
+  animation: appear 0.35s both !important;
+}
+#m.hall button:first-of-type {
+  background: linear-gradient(115deg, #d59643, #fff1b4, #dba557) !important;
+  color: #271432 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font: bold 4.5vh Georgia;
+  height: 10vh;
+}
+#m.hall button:active,
+#p button:active {
+  filter: brightness(1.45);
+}
+.hall:before {
+  content: "";
+  position: fixed;
+  left: 21vw;
+  top: 11vh;
+  width: 19vw;
+  height: 25vh;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #d0ffffaa, transparent 65%);
+  mix-blend-mode: screen;
+  animation: pulse 2s infinite alternate;
+}
+.dust {
+  position: fixed;
+  pointer-events: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffedbd;
+  box-shadow: 0 0 7px 2px #ffc980;
+  animation: rise 6s infinite linear;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.2;
+    transform: scale(0.7);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(105vh);
+  }
+  to {
+    transform: translate(5vw, -4vh);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+#p {
+  width: clamp(142px, 21vw, 250px);
+  background: #0e162b;
+  border-left: 1px solid #ccac72;
+}
+#bar {
+  height: min(17vh, 84px);
+}
+.card {
+  width: min(10vw, 16vh);
+  height: 96%;
+  border-width: 2px;
+}
+.card canvas {
+  height: 70%;
+  margin: auto;
+  width: auto;
+}
+.card.on {
+  box-shadow: 0 0 12px #ffdb83;
+}
+#cfgp > div {
+  background: #0e162b;
+}
+#cv {
+  position: relative;
+}
+#c {
+  touch-action: none;
+}
+#gear {
+  background: #101c39;
+  color: #ffda92;
+  border: 1px solid;
+}
+.st {
+  font-size: 12px;
+}
+#mb {
+  visibility: hidden;
+}
+#m:not(.hall) .grid button.portrait {
+  width: clamp(72px, 11vw, 116px) !important;
+  padding: 3px !important;
+}
+button.portrait span {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/4;
+  background-size: 400% 300%;
+  border-radius: 4px;
+}
+#m.det button {
+  min-height: 36px;
+}
+#m.det > button:last-child {
+  grid-column: auto;
+}
+#m.det > canvas {
+  grid-row: 1 / span 5;
+}
+#m .grid {
+  align-content: flex-start;
+}
+.card {
+  position: relative;
+  overflow: hidden;
+}
+.card b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: #0a142ccc;
+  color: #ffdd9e;
+}
+.card canvas {
+  height: 90%;
+}
+#m.hall button:not(:first-of-type) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65vw;
+  padding-left: 0.75vw;
+  font-size: min(1.52vw, 3.5vh);
+}
+.crest {
+  flex: none;
+  display: block;
+  width: min(4vw, 7.6vh);
+  height: min(4vw, 7.6vh);
+  background-size: 400% 300%;
+  background-image: url(art/icons.webp);
+  mix-blend-mode: screen;
+}
+#m.hall > button:first-of-type:before,
+#m.hall > button:first-of-type:after {
+  content: "✦";
+  font-size: 0.7em;
+  margin: 0 1em;
+}
+#m.det[style*="flex"] {
+  align-content: safe center;
+}
+#m .grid {
+  padding-bottom: 10px;
+}
+#m .portrait span {
+  height: clamp(85px, 13vw, 144px);
+}
+#m .portrait {
+  align-self: start;
+}
+.st {
+  border-color: #97724d;
+}
+#p button {
+  min-height: 40px;
+}
+#p button.ability {
+  background: linear-gradient(135deg, #0d6074, #1b344d) !important;
+}
+#p button.ability:disabled {
+  opacity: 0.7;
+}
+#p .st {
+  margin-top: 8px;
+}
+#p {
+  display: flex;
+  flex-direction: column;
+}
+#p > * {
+  flex: none;
+}
+#p .ability {
+  order: -1;
+}
+#p .st {
+  order: -2;
+}
+#m.hall {
+  background-size:
+    100% 100%,
+    61% 100% !important;
+}
+#mb {
+  display: none;
+}
+#gear {
+  display: none;
+}
+.dust {
+  will-change: transform;
+}
+#m.hall:before {
+  will-change: opacity, transform;
+}
