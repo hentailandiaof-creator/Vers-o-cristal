@@ -1,0 +1,50 @@
+name: Gerar APK - Guardioes do Cristal
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar PNPM
+        run: npm install -g pnpm@10
+
+      - name: Instalar dependencias
+        working-directory: guardioes
+        run: pnpm install --frozen-lockfile
+
+      - name: Sincronizar Capacitor
+        working-directory: guardioes
+        run: pnpm sync
+
+      - name: Compilar APK
+        working-directory: guardioes/android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Guardioes-do-Cristal-APK
+          path: guardioes/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
