@@ -210,7 +210,117 @@ button,
   font-size: 12px;
 }
 #mb {
-  visibility: hidden;
+  visibility: visible;
+}
+#fade {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% 42%,
+      rgba(150,235,255,.22),
+      rgba(6,4,18,.92) 75%
+    );
+}
+#fade.on {
+  animation: fadeWipe 0.5s ease-out;
+}
+@keyframes fadeWipe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+#m.hall h1 {
+  position: relative;
+}
+#m.hall h1:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255,250,220,.28) 46%,
+    transparent 60%
+  );
+  background-size: 260% 100%;
+  animation: sheen 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sheen {
+  0%,
+  55%,
+  100% {
+    background-position: 130% 0;
+  }
+  25% {
+    background-position: -30% 0;
+  }
+}
+#m.hall button:not(:disabled):hover {
+  filter: brightness(1.3);
+  border-color: #ffd98a !important;
+  box-shadow:
+    inset 0 0 0 3px #0b142b77,
+    0 4px 14px #040719,
+    0 0 16px #ffd98a44 !important;
+  transition: filter 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+#m.hall button:first-of-type:not(:disabled):hover {
+  box-shadow:
+    0 4px 14px #040719,
+    0 0 26px #ffdb8a99 !important;
+}
+#m.hall button {
+  transition: filter 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+@media (max-width: 700px), (max-height: 420px) {
+  #m.hall {
+    grid-template-columns: 1fr;
+    padding: 3vh 5vw;
+    background:
+      linear-gradient(180deg, #070b1ecc 30%, #080f25f0 78%),
+      url(art/ren.webp) center 30% / cover no-repeat,
+      #080f25 !important;
+    align-content: safe center;
+  }
+  #m.hall:before {
+    display: none;
+  }
+  #m.hall button {
+    height: 7.2vh;
+    min-height: 38px;
+    font-size: clamp(13px, 3.4vh, 17px);
+  }
+  #m.hall button:first-of-type {
+    height: 9vh;
+    font-size: clamp(18px, 4.5vh, 26px);
+  }
+  #m.hall h1 {
+    font-size: clamp(22px, 6.5vh, 40px);
+    text-align: center;
+  }
+  #m.hall > div:not(.grid) {
+    text-align: center;
+  }
+  .hall:after {
+    content: "";
+    position: fixed;
+    left: 50%;
+    top: 16vh;
+    width: 46vw;
+    height: 30vh;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: radial-gradient(ellipse, #aef2ff44, transparent 65%);
+    mix-blend-mode: screen;
+  }
 }
 #m:not(.hall) .grid button.portrait {
   width: clamp(72px, 11vw, 116px) !important;
@@ -319,7 +429,7 @@ button.portrait span {
     61% 100% !important;
 }
 #mb {
-  display: none;
+  z-index: 5;
 }
 #gear {
   display: none;

@@ -103,7 +103,7 @@ M.addEventListener(
 (function menuFx() {
   const open = M.style.display !== "none";
   mb.style.display = open ? "block" : "none";
-  if (open) scene();
+  if (open && S) scene();
   requestAnimationFrame(menuFx);
 })();
 function checkpoint() {
