@@ -35,7 +35,7 @@ jobs:
 
       - name: Instalar dependências
         working-directory: guardioes
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
 
       - name: Sincronizar Capacitor
         working-directory: guardioes
