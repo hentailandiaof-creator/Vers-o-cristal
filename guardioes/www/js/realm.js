@@ -42,6 +42,7 @@ function hall() {
   M.className = "hall";
   M.scrollTop = 0;
   M.querySelectorAll("button").forEach((button, n) => {
+    button.style.animationDelay = Math.min(n * 45, 450) + "ms";
     if (n === 0) return;
     const icon = document.createElement("i");
     icon.className = "crest";
@@ -68,6 +69,43 @@ config = function () {
   };
   M.lastChild.prepend(q);
 };
+const fade = document.createElement("div");
+fade.id = "fade";
+document.body.appendChild(fade);
+let hovBtn = null,
+  hovT = 0;
+M.addEventListener("pointerover", function (e) {
+  const b = e.target.closest("button");
+  if (!b || b === hovBtn) return;
+  hovBtn = b;
+  if (b.disabled) return;
+  const n = performance.now();
+  if (n - hovT > 90) {
+    hovT = n;
+    tone("hov", 920, 1180, 0.045, "sine", 0.018);
+  }
+});
+M.addEventListener("pointerout", function (e) {
+  if (e.target.closest("button") === hovBtn) hovBtn = null;
+});
+M.addEventListener(
+  "click",
+  function (e) {
+    const b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    sfx(1);
+    fade.classList.remove("on");
+    void fade.offsetWidth;
+    fade.classList.add("on");
+  },
+  true,
+);
+(function menuFx() {
+  const open = M.style.display !== "none";
+  mb.style.display = open ? "block" : "none";
+  if (open) scene();
+  requestAnimationFrame(menuFx);
+})();
 function checkpoint() {
   keep("xp", xp);
   keep("mis", mis);
