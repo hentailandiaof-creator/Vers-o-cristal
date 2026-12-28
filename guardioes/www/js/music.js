@@ -12,6 +12,7 @@ var muTimer = null;
 var muPausedDuck = false;
 var muLockUntil = 0;
 var muNoiseBuf = null;
+var muFanfareTimers = [];
 
 var JRPG_THEMES = {
   // Twilight crystal citadel — serene choir, warm strings & shimmering harp
@@ -214,6 +215,86 @@ var JRPG_THEMES = {
     vol: 0.048,
     loop: true,
   },
+  // Opening prologue / title theme — luminous harp swell & twilight choir
+  title: {
+    label: "Prólogo de Íria (Abertura)",
+    bpm: 76,
+    steps: 16,
+    root: 261.63, // C4
+    scale: [0, 2, 4, 7, 9, 11, 12, 14],
+    leadA: [0, null, 2, 4, 7, null, 5, 4, 2, null, 4, 2, 0, null, null, null],
+    leadB: [4, null, 5, 7, 9, null, 7, 5, 4, null, 2, 0, 2, null, 0, null],
+    bassA: [0, null, null, null, -3, null, null, null, -5, null, null, null, -1, null, null, null],
+    bassB: [-3, null, null, null, -5, null, null, null, -2, null, null, null, 0, null, null, null],
+    arp:   [0, 2, 4, 6, 4, 2, 0, 2, -3, 0, 2, 4, 2, 0, -3, 0],
+    chordsA: [[0, 2, 4], [-3, 0, 2], [-5, -2, 0], [-1, 1, 3]],
+    chordsB: [[-3, 0, 2], [-5, -3, 0], [-2, 0, 2], [0, 2, 4]],
+    inst: "harp_choir",
+    perc: "none",
+    cutoff: 2200,
+    vol: 0.048,
+    loop: true,
+  },
+  // Royal Bazaar / Shop — playful warm pizzicato celesta & cozy mercantile bounce
+  shop: {
+    label: "Bazar das Relíquias (Loja)",
+    bpm: 112,
+    steps: 16,
+    root: 349.23, // F4
+    scale: [0, 2, 4, 5, 7, 9, 11, 12],
+    leadA: [0, 2, 4, 5, 4, 2, 7, 4, 5, 4, 2, 0, 2, 4, 2, null],
+    leadB: [4, 5, 7, 9, 7, 5, 4, 2, 5, 7, 4, 5, 2, 0, 4, null],
+    bassA: [0, null, 4, null, -3, null, 0, null, -4, null, 0, null, -1, null, 2, null],
+    bassB: [-3, null, 0, null, -5, null, -1, null, -4, null, 0, null, -1, null, 0, null],
+    arp:   [0, 4, 2, 5, 4, 7, 5, 2, 0, 3, 2, 5, 4, 2, 0, 2],
+    chordsA: [[0, 2, 4], [-3, -1, 2], [-4, -2, 0], [-1, 1, 3]],
+    chordsB: [[-3, 0, 2], [-5, -2, 0], [-4, -1, 2], [-1, 2, 4]],
+    inst: "celesta_choir",
+    perc: "soft",
+    cutoff: 3100,
+    vol: 0.046,
+    loop: true,
+  },
+  // Campaign War Map — noble marching strings & determined horn melody
+  campaign: {
+    label: "Crônicas de Guerra (Campanha)",
+    bpm: 108,
+    steps: 16,
+    root: 246.94, // B3
+    scale: [0, 2, 3, 5, 7, 9, 10, 12],
+    leadA: [0, 2, 4, 2, 5, 4, 2, 0, 3, 5, 7, 5, 4, 2, 3, 0],
+    leadB: [4, 5, 7, 5, 4, 3, 2, 4, 5, 7, 8, 7, 5, 4, 2, 0],
+    bassA: [0, null, -2, null, -4, null, -2, null, -5, null, -3, null, -2, null, -1, 0],
+    bassB: [-4, null, -2, null, 0, null, -2, null, -5, null, -4, null, -2, null, -1, 0],
+    arp:   [0, 2, 4, 7, 4, 2, 0, 2, -2, 0, 3, 5, 3, 0, -2, 0],
+    chordsA: [[0, 2, 4], [-4, -2, 0], [-5, -3, -1], [-2, 0, 2]],
+    chordsB: [[-4, -2, 0], [0, 2, 4], [-5, -2, 0], [-2, 0, 3]],
+    inst: "harp_choir",
+    perc: "soft",
+    cutoff: 2450,
+    vol: 0.048,
+    loop: true,
+  },
+  // Arsenal / Team / Inventory / Forge — crystalline forge cadence & poised rhythm
+  arsenal: {
+    label: "Forja do Santuário (Arsenal)",
+    bpm: 98,
+    steps: 16,
+    root: 293.66, // D4
+    scale: [0, 2, 4, 7, 9, 12, 14, 16],
+    leadA: [0, 4, 2, 0, 4, 5, 4, null, 2, 5, 4, 2, 0, 2, 4, null],
+    leadB: [5, 4, 2, 4, 7, 5, 4, null, 4, 2, 0, 2, 4, 5, 7, null],
+    bassA: [0, null, null, 0, -3, null, null, -3, -5, null, null, -5, -1, null, 0, null],
+    bassB: [-3, null, null, -3, -5, null, null, -5, -2, null, null, -2, -1, null, 0, null],
+    arp:   [0, 2, 4, 7, 5, 4, 2, 0, -3, 0, 2, 4, 2, 0, -1, 0],
+    chordsA: [[0, 2, 4], [-3, 0, 2], [-5, -2, 0], [-1, 1, 3]],
+    chordsB: [[-3, 0, 2], [-5, -2, 0], [-2, 0, 2], [-1, 2, 4]],
+    inst: "celesta_choir",
+    perc: "soft",
+    cutoff: 2600,
+    vol: 0.045,
+    loop: true,
+  },
 };
 
 function semiFreq(root, scale, idx) {
@@ -404,11 +485,19 @@ function muShaker(dur, peak, cutoffHz) {
   src.stop(n + dur + 0.02);
 }
 
+function clearFanfareTimers() {
+  if (muFanfareTimers.length) {
+    muFanfareTimers.forEach(function (id) { clearTimeout(id); });
+    muFanfareTimers = [];
+  }
+}
+
 function stopMusic() {
   if (muTimer) {
     clearInterval(muTimer);
     muTimer = null;
   }
+  clearFanfareTimers();
 }
 
 function runThemeScheduler() {
@@ -499,14 +588,29 @@ function runThemeScheduler() {
 
 function setMusicTheme(name, force) {
   if (!JRPG_THEMES[name]) return;
+  var leavingStinger = curTheme === "victory" || curTheme === "defeat";
+  // Never stay stuck in silence when returning from victory/defeat to menu/campaign/shop
+  if (leavingStinger && name !== "victory" && name !== "defeat") {
+    muLockUntil = 0;
+  }
   if (!force && name === curTheme && muTimer) return;
   if (!force && name !== "victory" && name !== "defeat" && Date.now() < muLockUntil) return;
+  // Don't replay the victory/defeat jingle twice back-to-back unless explicitly forced during battle end
+  if (!force && (name === "victory" || name === "defeat") && curTheme === name) return;
+  clearFanfareTimers();
   curTheme = name;
   muStep = 0;
   if (name === "victory" || name === "defeat") {
     muLockUntil = Date.now() + 3400;
+  } else {
+    muLockUntil = 0;
   }
-  if (AC) runThemeScheduler();
+  if (AC) {
+    if (AC.state === "suspended" && !mute && !document.hidden) {
+      try { AC.resume(); } catch (_) {}
+    }
+    runThemeScheduler();
+  }
 }
 
 function tone(id, f, f2, d, type, v) {
@@ -546,10 +650,11 @@ function sfx(y) {
 }
 
 function fanfare(y) {
+  clearFanfareTimers();
   if (y === 0) setMusicTheme("defeat", true);
   else if (y === 1) setMusicTheme("victory", true);
   [1, 1.25, 1.5, 2].forEach(function (m, i) {
-    setTimeout(function () {
+    var tid = setTimeout(function () {
       tone(
         "f" + i,
         [220, 440, 160, 700, 520][y] * m,
@@ -559,6 +664,7 @@ function fanfare(y) {
         0.09,
       );
     }, i * 85);
+    muFanfareTimers.push(tid);
   });
 }
 

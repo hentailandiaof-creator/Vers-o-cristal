@@ -52,11 +52,10 @@ function ups() {
 function config() {
   page(
     "Configurações",
-    'Música <input id="mv" type="range"><br>Golpes e vozes <input id="sv" type="range">',
+    'Música <input id="mv" type="range"><br>Efeitos sonoros <input id="sv" type="range">',
     [
       ["mus", "Música", 1],
       ["sfx", "Efeitos", 1],
-      ["voz", "Vozes", 1],
       ["cam2", "Câmera inclinada", 0],
       ["st", "Estatísticas", 1],
       ["low", "Efeitos reduzidos", 0],
@@ -317,7 +316,7 @@ function detail(k) {
     if (cs && cs.b && cs.b.naturalWidth) {
       cx.clearRect(0, 0, c.width, c.height);
       var gr = cx.createRadialGradient(300, 380, 40, 300, 380, 340);
-      gr.addColorStop(0, isCustomSkin ? (ci.glow || ci.accent || "#4cf") + "55" : "#4cf3");
+      gr.addColorStop(0, isCustomSkin ? (typeof hexAlpha === "function" ? hexAlpha(ci.glow || ci.accent || "#44ccff", "55") : "rgba(68,204,255,0.33)") : "rgba(68,204,255,0.22)");
       gr.addColorStop(1, "rgba(8,14,35,0)");
       cx.fillStyle = gr;
       cx.fillRect(0, 0, c.width, c.height);

@@ -250,4 +250,7 @@
   window.addFragments = addFragments;
   window.grantSkinOrConvert = grantSkinOrConvert;
   window.buySkinWithFragments = buySkinWithFragments;
+  if (typeof window.preloadEquippedAndDriveSkins === "function") {
+    window.preloadEquippedAndDriveSkins();
+  }
 })();

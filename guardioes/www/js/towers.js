@@ -32,6 +32,15 @@ function free(p) {
 }
 
 // Constrói nós persistentes em #p (dock compacto de heroína selecionada) + controles flutuantes topo-direito
+function syncAutoUpHudBtn() {
+  var ab = document.getElementById("v15-tr-autoup");
+  if (!ab) return;
+  var on = typeof cfg !== "undefined" && cfg && !!cfg.autoUp;
+  ab.classList.toggle("on", on);
+  ab.textContent = on ? "⚡ Auto Up: ON" : "⚡ Auto Up";
+  ab.setAttribute("aria-pressed", on ? "true" : "false");
+}
+
 function ensureTopRightControls() {
   var tr = document.getElementById("v15-battle-top-right");
   if (!tr) {
@@ -39,9 +48,21 @@ function ensureTopRightControls() {
     tr.id = "v15-battle-top-right";
     tr.className = "v15-battle-tr";
     tr.innerHTML =
+      '<button type="button" id="v15-tr-autoup" class="v15-tr-btn autoup" title="Auto Upgrade">⚡ Auto Up</button>' +
       '<button type="button" id="v15-tr-speed" class="v15-tr-btn" title="Speed">1x</button>' +
       '<button type="button" id="v15-tr-next" class="v15-tr-btn gold" title="Next Wave">⏭ Próx. Onda</button>';
     document.body.appendChild(tr);
+    tr.querySelector("#v15-tr-autoup").onclick = function () {
+      if (typeof cfg !== "undefined" && cfg) {
+        cfg.autoUp = cfg.autoUp ? 0 : 1;
+        if (typeof save === "function") save();
+        syncAutoUpHudBtn();
+        if (typeof piraToast === "function") {
+          piraToast(cfg.autoUp ? "Auto Upgrade ATIVADO" : "Auto Upgrade DESATIVADO");
+        }
+        if (typeof S !== "undefined" && S) S._uiDirty = true;
+      }
+    };
     tr.querySelector("#v15-tr-speed").onclick = function () {
       if (typeof S !== "undefined" && S) {
         S.speed = (S.speed % 3) + 1;
@@ -55,6 +76,7 @@ function ensureTopRightControls() {
       ui();
     };
   }
+  syncAutoUpHudBtn();
   return tr;
 }
 
@@ -294,8 +316,11 @@ function ui() {
 
   var elIcons = ["🔥", "🌿", "💧", "☀", "☽"];
   var elIco = elIcons[h.k % 5] || "✦";
-  var sheetInfo = (typeof V15_ATTACK_SHEETS !== "undefined" && V15_ATTACK_SHEETS[h.k]) || null;
-  var sheetThumb = sheetInfo && sheetInfo.src ? sheetInfo.src : "";
+  var sheetThumb = typeof getV15AttackSheetSrc === "function"
+    ? getV15AttackSheetSrc(h.k)
+    : ((typeof V15_ATTACK_SHEETS !== "undefined" && V15_ATTACK_SHEETS[h.k])
+        ? (typeof V15_ATTACK_SHEETS[h.k] === "string" ? V15_ATTACK_SHEETS[h.k] : (V15_ATTACK_SHEETS[h.k].src || ""))
+        : "");
   var scRem = Math.max(0, h.sc || 0);
   var specReady = scRem <= 0 && !S.pause;
   var chg = Math.max(0, Math.min(100, Math.floor(h.charge || 0)));
@@ -325,12 +350,33 @@ function ui() {
   }
 }
 
+function getCanvasGamePoint(ev) {
+  var rect = C.getBoundingClientRect();
+  var cw = rect.width || C.clientWidth || 800;
+  var ch = rect.height || C.clientHeight || 450;
+  // Account for object-fit: contain letterboxing so tap/click hits the exact field spot!
+  var targetAspect = 800 / 450;
+  var boxAspect = cw / ch;
+  var rw = cw, rh = ch, ox = 0, oy = 0;
+  if (boxAspect > targetAspect) {
+    rw = ch * targetAspect;
+    ox = (cw - rw) * 0.5;
+  } else {
+    rh = cw / targetAspect;
+    oy = (ch - rh) * 0.5;
+  }
+  var cx = (ev.clientX != null ? ev.clientX - rect.left : ev.offsetX) - ox;
+  var cy = (ev.clientY != null ? ev.clientY - rect.top : ev.offsetY) - oy;
+  return {
+    x: Math.max(0, Math.min(800, (cx * 800) / (rw || 800))),
+    y: Math.max(0, Math.min(450, (cy * 450) / (rh || 450))),
+  };
+}
+window.getCanvasGamePoint = getCanvasGamePoint;
+
 C.onclick = function (ev) {
   if (!S || S.over) return;
-  var p = {
-    x: (ev.offsetX * 800) / (C.clientWidth || 800),
-    y: (ev.offsetY * 450) / (C.clientHeight || 450),
-  };
+  var p = getCanvasGamePoint(ev);
   var t = S.T.filter(function (h) {
       return near(h, p, 26);
     })[0],

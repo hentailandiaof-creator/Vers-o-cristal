@@ -137,6 +137,7 @@ function draw() {
     chibi(h);
   });
   S.E.forEach(mob);
+  if (typeof drawDyingMobs === "function") drawDyingMobs();
   var vfxCap = [36, 80, 140, 220][Math.min(3, Math.max(0, qLv))];
   if (S.F.length > vfxCap) S.F.splice(0, S.F.length - vfxCap);
   S.F.forEach(function (f) {
@@ -217,7 +218,11 @@ function draw() {
     var cutImg = null;
     if (S.ultBanner.heroId != null && typeof V15_ATTACK_SHEETS !== "undefined" && V15_ATTACK_SHEETS[S.ultBanner.heroId]) {
       window._v15CutCache = window._v15CutCache || {};
-      var cu = V15_ATTACK_SHEETS[S.ultBanner.heroId].src;
+      var cu = typeof getV15AttackSheetSrc === "function"
+        ? getV15AttackSheetSrc(S.ultBanner.heroId)
+        : (typeof V15_ATTACK_SHEETS[S.ultBanner.heroId] === "string"
+            ? V15_ATTACK_SHEETS[S.ultBanner.heroId]
+            : (V15_ATTACK_SHEETS[S.ultBanner.heroId].src || ""));
       if (cu) {
         if (!window._v15CutCache[cu]) {
           var ci = new Image();
@@ -243,10 +248,23 @@ function draw() {
   }
   if (S.say && S.say.t > 0) {
     S.say.t -= 0.016;
-    g.fillStyle = "#160f30e6";
-    g.fillRect(90, 370, 620, 66);
-    text(S.say.a, 400, 395, 16, "#ff9a9a");
-    text(S.say.b, 400, 422, 15, "#fff");
+    g.save();
+    g.font = "bold 13px system-ui, sans-serif";
+    var swA = g.measureText(String(S.say.a || "")).width;
+    g.font = "12.5px system-ui, sans-serif";
+    var swB = g.measureText(String(S.say.b || "")).width;
+    var bw = Math.min(480, Math.max(240, Math.max(swA, swB) + 34));
+    var bxSay = 400 - bw / 2;
+    g.fillStyle = "rgba(18, 10, 38, 0.88)";
+    g.strokeStyle = "rgba(230, 191, 106, 0.62)";
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.roundRect(bxSay, 336, bw, 46, 12);
+    g.fill();
+    g.stroke();
+    text(S.say.a, 400, 353, 12.5, "#ffd08a");
+    text(S.say.b, 400, 370, 12, "#f8f4ff");
+    g.restore();
   }
   // Pílula superior minimalista (Vida / Escudo / Ouro / Onda)
   var waveLbl = typeof t === "function" ? t("wave") : "Onda";

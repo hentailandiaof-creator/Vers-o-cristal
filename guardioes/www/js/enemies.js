@@ -333,3 +333,39 @@ function mob(e) {
   }
   g.restore();
 }
+
+// Part 9: Animações ricas de morte/dissolução para inimigos e chefes (sem sumiço brusco!)
+function drawDyingMobs() {
+  if (typeof S === "undefined" || !S || !S.dyingE || !S.dyingE.length) return;
+  for (var i = 0; i < S.dyingE.length; i++) {
+    var d = S.dyingE[i];
+    var p = Math.max(0, Math.min(1, 1 - d.t / (d.dur || 0.45)));
+    var alpha = Math.max(0, 1 - p * p);
+    var spriteImg = null;
+    if (d.boss && window.getV15BossSprite) {
+      spriteImg = window.getV15BossSprite(d.boss);
+    } else if (window.getV15MobSprite) {
+      var mm = window.getV15MobSprite(typeof L !== "undefined" ? L : 0, d.k || 0);
+      spriteImg = mm && mm.img;
+    }
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(d.x, d.y - p * (d.boss ? 28 : 14));
+    g.rotate((d.dir || 1) * p * (d.boss ? 0.45 : 0.9));
+    var sc = d.boss ? (1 + p * 0.25) : (1 - p * 0.65);
+    g.scale(sc, sc);
+    if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+      var sz = d.boss ? 96 : (d.k === 2 || d.k === 5 ? 58 : 50);
+      g.drawImage(spriteImg, -sz / 2, -sz * 0.62, sz, sz);
+    }
+    // Halo de dissolução
+    g.globalAlpha = alpha * 0.85;
+    g.strokeStyle = d.boss ? "#ffd96b" : "#d6a4ff";
+    g.lineWidth = d.boss ? 3.5 : 2;
+    g.beginPath();
+    g.arc(0, 0, (d.boss ? 34 : 14) + p * (d.boss ? 48 : 24), 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+  }
+}
+window.drawDyingMobs = drawDyingMobs;

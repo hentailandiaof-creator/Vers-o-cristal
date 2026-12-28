@@ -34,6 +34,10 @@ function loop(n) {
       }
       for (var fi = 0; fi < S.F.length; fi++) S.F[fi].t -= dt;
       S.F = S.F.filter(function (f) { return f && f.t > 0; });
+      if (S.dyingE && S.dyingE.length) {
+        for (var di = 0; di < S.dyingE.length; di++) S.dyingE[di].t -= dt;
+        S.dyingE = S.dyingE.filter(function (d) { return d && d.t > 0; });
+      }
     }
   }
   if (!document.hidden && M.style.display == "none" && S) {
@@ -45,6 +49,9 @@ function loop(n) {
         cooldown();
       }
       draw();
+      if (window.BattleVFX3D && window.BattleVFX3D.step) {
+        window.BattleVFX3D.step(dt);
+      }
       bossBar();
     } catch (err) {
       if (!window._drawErrLogged) { window._drawErrLogged = true; console.error("draw error:", err); }

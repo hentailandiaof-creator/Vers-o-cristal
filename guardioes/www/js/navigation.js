@@ -1,8 +1,8 @@
 function reset() {
   won = false;
   pay();
-  if (typeof window !== "undefined" && window.speechSynthesis) {
-    try { window.speechSynthesis.cancel(); } catch (_) {}
+  if (typeof window !== "undefined" && window.BattleVFX3D && window.BattleVFX3D.clear) {
+    window.BattleVFX3D.clear();
   }
   W = L == 6 ? 1e9 : L === 10 ? 5 : 15;
   path = MAPS[L];
@@ -49,6 +49,9 @@ function reset() {
 function menu(t, x, bs) {
   if (typeof deactivate3DStage === "function") deactivate3DStage();
   else if (typeof Pira3D !== "undefined" && Pira3D.setActive) Pira3D.setActive(false);
+  if (typeof window !== "undefined" && window.BattleVFX3D && window.BattleVFX3D.setActive) {
+    window.BattleVFX3D.setActive(false);
+  }
   M.style.display = "flex";
   M.className = "";
   M.innerHTML = "<h1>" + t + "</h1><div>" + x + "</div>";
@@ -90,6 +93,7 @@ function team() {
 function home() {
   won = false;
   pay();
+  if (typeof setMusicTheme === "function") setMusicTheme("menu", true);
   menu(
     "✨ Guardiões do Cristal ✨",
     "💎 " +

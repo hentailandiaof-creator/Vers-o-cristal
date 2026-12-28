@@ -94,22 +94,8 @@ function special(h) {
   if (h.k === 39) S.frost = 9;
   cur = h.k;
   hsfx(h.k, 1);
-  if (cfg.voz !== 0 && !mute && window.A) {
-    try {
-      A.say(
-        [
-          ["Sem piedade!", "Sinta a lâmina!", "Abram caminho!", "Rápida demais pra você!", "Daqui ninguém passa!"],
-          ["Na mira!", "Um disparo, uma queda!", "Não vai escapar!", "Peguei você!", "Chuva de disparos!"],
-          ["Queimem!", "Que o céu desabe!", "Poder total!", "Sumam daqui!", "Explosão arcana!"],
-          ["Congelem!", "Devagarinho aí!", "O tempo é meu!", "Nem um passo!", "Inverno chegou!"],
-          ["Força, meninas!", "Estou com vocês!", "Luz, nos proteja!", "Levantem-se!", "Juntas vencemos!"],
-          ["Hora de lucrar!", "Ouro caindo!", "Essa é por minha conta!", "Cofre cheio!", "Ka-ching!"],
-          ["Venham, amigos!", "Ao ataque, tropa!", "Levantem!", "Minha horda!", "Cerquem todos!"],
-        ][a.ty][Math.floor(Math.random() * 5)],
-        0.75 + (h.k % 9) * 0.08 + Math.random() * 0.15,
-        cfg.sv == null ? 1 : cfg.sv,
-      );
-    } catch (_) {}
+  if (typeof window !== "undefined" && window.BattleVFX3D && window.BattleVFX3D.spawnUltimate) {
+    window.BattleVFX3D.spawnUltimate(h.x, h.y, h.k, a.col || "#9a5cff");
   }
   var activeUltFx = S.F.filter(function (o) { return o.fx != null && o.fx >= 100; }).length;
   if (activeUltFx < 2) {
@@ -442,7 +428,7 @@ function sfxd(f) {
     line(f.x, f.y, X, Y, f.c, 22 * (1 - u) + 4);
     line(f.x, f.y, X, Y, "#fff", 7 * (1 - u) + 1);
   } else {
-    g.fillStyle = f.c + "66";
+    g.fillStyle = typeof hexAlpha === "function" ? hexAlpha(f.c, "66") : f.c;
     g.strokeStyle = "#fff";
     g.lineWidth = 3;
     g.beginPath();

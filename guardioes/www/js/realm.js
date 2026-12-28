@@ -327,14 +327,3 @@ document.addEventListener("visibilitychange", () => {
   else if (!mute) AC?.resume();
 });
 window.addEventListener("pagehide", suspendGame);
-if (!window.A && window.speechSynthesis)
-  window.A = {
-    say(text, pitch, volume) {
-      const voice = new SpeechSynthesisUtterance(text);
-      voice.lang = "pt-BR";
-      voice.volume = volume;
-      voice.pitch = pitch;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(voice);
-    },
-  };

@@ -82,6 +82,7 @@ CH.forEach(function (c) {
   NM[c[0]] = c[1];
 });
 function stages() {
+  if (typeof setMusicTheme === "function") setMusicTheme("campaign");
   page(
     "Campanha",
     "Escolha um capítulo",

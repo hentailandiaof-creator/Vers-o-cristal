@@ -607,6 +607,7 @@
   function openTeamHub() {
     currentScreen = "team";
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("arsenal");
     setScreenClass("v15-screen v15-team-screen");
 
     var wrap = document.createElement("div");
@@ -745,8 +746,18 @@
         '  <button type="button" class="' + (!uiMode3d ? "on" : "") + '" id="pg-m2d">2D</button>' +
         '</div>';
       M.appendChild(hdr);
-      hdr.querySelector("#pg-back").onclick = piraLobby;
-      hdr.querySelector("#pg-home").onclick = piraLobby;
+      hdr.querySelector("#pg-back").onclick = function () {
+        var wh = M.querySelector("#pg-wheel-host");
+        if (wh && wh._v16Wheel) wh._v16Wheel.destroy();
+        M.classList.remove("v16-skins-mode");
+        piraLobby();
+      };
+      hdr.querySelector("#pg-home").onclick = function () {
+        var wh = M.querySelector("#pg-wheel-host");
+        if (wh && wh._v16Wheel) wh._v16Wheel.destroy();
+        M.classList.remove("v16-skins-mode");
+        piraLobby();
+      };
       hdr.querySelector("#pg-m3d").onclick = function () { if (!uiMode3d) toggle3DMode(function () { openGallery3D(gallerySelHero); }); };
       hdr.querySelector("#pg-m2d").onclick = function () { if (uiMode3d) toggle3DMode(function () { openGallery3D(gallerySelHero); }); };
 
@@ -757,6 +768,11 @@
       right = document.createElement("aside");
       right.className = "pg-right";
       M.appendChild(right);
+
+      var wheelHost = document.createElement("section");
+      wheelHost.id = "pg-wheel-host";
+      wheelHost.setAttribute("aria-label", "Roda Orbital de Skins");
+      M.appendChild(wheelHost);
 
       dock = document.createElement("div");
       dock.className = "pg-dock";
@@ -861,7 +877,66 @@
         btn.classList.toggle("on", Number(btn.dataset.id) === gallerySelHero);
       });
 
-      // Atualiza palco 3D com a PREVIEW (sem nunca gravar em eqs!)
+      // Atualiza palco: quando galleryTab === "skins", SUBSTITUI a tela real pela Roda Orbital inline!
+      var wHost = M.querySelector("#pg-wheel-host");
+      if (galleryTab === "skins" && typeof window.mountSkinWheel === "function" && wHost) {
+        M.classList.add("v16-skins-mode");
+        deactivate3DStage();
+        var wheelInst = window.mountSkinWheel(wHost, gallerySelHero, {
+          initialSkinId: previewSid,
+          onPrevHero: function () {
+            var nextId = (gallerySelHero - 1 + H.length) % H.length;
+            gallerySelHero = nextId;
+            galleryPreviewSkin = (typeof eqs !== "undefined" && Number(eqs[nextId])) || 0;
+            updateGalleryInPlace();
+          },
+          onNextHero: function () {
+            var nextId = (gallerySelHero + 1) % H.length;
+            gallerySelHero = nextId;
+            galleryPreviewSkin = (typeof eqs !== "undefined" && Number(eqs[nextId])) || 0;
+            updateGalleryInPlace();
+          },
+          onPreview: function (sid) { galleryPreviewSkin = sid; },
+          onEquip: function (sid) {
+            galleryPreviewSkin = sid;
+            left.querySelectorAll(".pg-roster button").forEach(function (btn) {
+              btn.classList.toggle("on", Number(btn.dataset.id) === gallerySelHero);
+            });
+          },
+          onNavigateAway: function () {
+            M.classList.remove("v16-skins-mode");
+            if (wHost._v16Wheel) wHost._v16Wheel.destroy();
+          },
+        });
+        // Injetar abas de navegação dentro da barra superior da própria Roda para manter troca instantânea!
+        var toolsBar = wHost.querySelector("#v16-orb-tools");
+        if (toolsBar) {
+          var subNav = document.createElement("div");
+          subNav.className = "v16-orb-subtabs";
+          subNav.innerHTML =
+            '<button type="button" data-t="info">Info</button>' +
+            '<button type="button" data-t="skins" class="on">Skins</button>' +
+            '<button type="button" data-t="race">Raça</button>' +
+            '<button type="button" data-t="anims">Anims</button>' +
+            '<button type="button" id="v16-orb-detail">Ficha</button>';
+          toolsBar.insertBefore(subNav, toolsBar.firstChild);
+          subNav.querySelectorAll("[data-t]").forEach(function (tb) {
+            tb.onclick = function () {
+              galleryTab = tb.dataset.t;
+              updateGalleryInPlace();
+            };
+          });
+          subNav.querySelector("#v16-orb-detail").onclick = function () {
+            M.classList.remove("v16-skins-mode");
+            if (wheelInst) wheelInst.destroy();
+            openCharacterViewer(gallerySelHero, "overview");
+          };
+        }
+        return;
+      }
+
+      M.classList.remove("v16-skins-mode");
+      if (wHost && wHost._v16Wheel) wHost._v16Wheel.destroy();
       activate3DStage(gallerySelHero, "gallery", viewerAnim, previewSid);
 
       var prevRightScroll = right.scrollTop;
@@ -884,41 +959,6 @@
           (shopEq ? '  <div><span>Arsenal</span><b style="color:#4de0b2">' + escHtml(shopEq.name) + '</b></div>' : '') +
           '</div>' +
           (locked(h) ? '<div class="pg-lock-note">🔒 ' + escHtml(typeof unlockText === "function" ? unlockText(h) : "Bloqueada") + '</div>' : '');
-      } else if (galleryTab === "skins") {
-        var skinsData = typeof getAllHeroSkins === "function" ? getAllHeroSkins(gallerySelHero) : [{ id: 0, name: "Original", state: "equipped", unlocked: true, equipped: true, src: getHeroDisplayArt(gallerySelHero, 0), accent: "#fff", artStatus: "Original" }];
-        var previewInfo = skinsData.find(function (s) { return s.id === previewSid; }) || skinsData[0];
-
-        tabContent = '<div class="pg-skin-grid">';
-        skinsData.forEach(function (sk) {
-          var isPrev = sk.id === previewSid;
-          var stateLbl = sk.state === "equipped" ? "Equipada" : (sk.state === "unlocked" ? "Desbloqueada" : "🔒 Bloqueada");
-          var srcImg = sk.src || getHeroDisplayArt(gallerySelHero, 0);
-          tabContent +=
-            '<button type="button" class="v15-skin-card pg-skin-card ' + sk.state + (isPrev ? " previewing" : "") + '" data-sid="' + sk.id + '">' +
-            (srcImg ? '<img src="' + srcImg + '" alt="' + escHtml(sk.name) + '">' : '<span class="pg-sk-swatch" style="background:' + sk.accent + '"></span>') +
-            '<span class="v15-skin-state ' + sk.state + '">' + stateLbl + '</span>' +
-            '<strong>' + escHtml(sk.name) + '</strong>' +
-            (!sk.unlocked ? '<span class="v15-skin-hint">' + escHtml(sk.hint || "Desbloqueie primeiro") + '</span>' : '<small>' + escHtml(sk.artStatus || "Arte") + '</small>') +
-            '</button>';
-        });
-        tabContent += '</div>';
-
-        // Painel explícito de separação: Pré-visualização vs Equipamento Real
-        tabContent +=
-          '<div class="v15-preview-banner ' + previewInfo.state + '">' +
-            '<div class="row">' +
-              '<span>Prévia: <b>' + escHtml(previewInfo.name) + '</b></span>' +
-              '<span class="v15-skin-state ' + previewInfo.state + '">' +
-                (previewInfo.state === "equipped" ? "Equipada" : previewInfo.state === "unlocked" ? "Desbloqueada" : "🔒 Bloqueada") +
-              '</span>' +
-            '</div>' +
-            (!previewInfo.unlocked
-              ? '<small class="v15-skin-hint">Requisito: ' + escHtml(previewInfo.hint || "Desbloqueie esta skin antes de equipar.") + '</small>' +
-                '<button type="button" class="v15-btn-ghost" id="pg-equip-locked-btn">🔒 Bloqueada — Não Pode Equipar</button>'
-              : (previewInfo.equipped
-                  ? '<button type="button" class="v15-btn-ghost" disabled>✓ Skin Ativa</button>'
-                  : '<button type="button" class="v15-btn-gold" id="pg-equip-skin-btn">Equipar Skin</button>')) +
-          '</div>';
       } else if (galleryTab === "race") {
         tabContent =
           '<div class="pg-race-box">' +
@@ -964,28 +1004,6 @@
       right.querySelectorAll(".pg-tabs button").forEach(function (b) {
         b.onclick = function () { galleryTab = b.dataset.t; updateGalleryInPlace(); };
       });
-      right.querySelectorAll(".pg-skin-card").forEach(function (b) {
-        b.onclick = function () {
-          // APENAS pré-visualiza! Nunca altera eqs[k] diretamente!
-          galleryPreviewSkin = Number(b.dataset.sid);
-          updateGalleryInPlace();
-        };
-      });
-      var eqBtn = right.querySelector("#pg-equip-skin-btn");
-      if (eqBtn) {
-        eqBtn.onclick = function () {
-          var res = typeof equipSkin === "function" ? equipSkin(gallerySelHero, galleryPreviewSkin) : { ok: false, reason: "Erro interno" };
-          piraToast(res.ok ? ("Skin equipada: " + res.name + "!") : res.reason);
-          updateGalleryInPlace();
-        };
-      }
-      var lkBtn = right.querySelector("#pg-equip-locked-btn");
-      if (lkBtn) {
-        lkBtn.onclick = function () {
-          var reason = typeof getSkinLockReason === "function" ? getSkinLockReason(gallerySelHero, galleryPreviewSkin) : "Desbloqueie esta skin primeiro.";
-          piraToast("Skin bloqueada: " + reason);
-        };
-      }
       right.querySelectorAll(".pg-anim-panel button").forEach(function (b) {
         b.onclick = function () {
           viewerAnim = b.dataset.anim;
@@ -1013,8 +1031,11 @@
     var evoLv = getHeroEvoLevel(k);
     var loreEntry = (typeof HERO_LORE !== "undefined" && HERO_LORE[k]) || null;
     var eqCur = eqs[k] || 0;
-    setScreenClass("pira-viewer");
-    activate3DStage(k, "gallery", viewerAnim, eqCur);
+    var viewerPreviewSid = (galleryPreviewSkin != null && gallerySelHero === k) ? galleryPreviewSkin : eqCur;
+    setScreenClass("pira-viewer" + (viewerTab === "skins" ? " v16-skins-mode" : ""));
+    if (typeof setMusicTheme === "function") setMusicTheme("gallery");
+    if (viewerTab === "skins") deactivate3DStage();
+    else activate3DStage(k, "gallery", viewerAnim, viewerPreviewSid);
 
     var tabs = [
       ["overview", "Visão Geral"],
@@ -1124,44 +1145,28 @@
           : '<p>Compatível com relíquias da aba Equipamentos.</p>') +
         '<button type="button" class="pira-btn-primary" id="pv-open-bag" style="margin-top:8px;width:100%">Abrir Inventário</button></div>';
     } else if (viewerTab === "skins") {
-      var sList = typeof skinlist === "function" ? skinlist(k) : [0];
-      body = '<div class="pv-card"><h4>Skins de ' + escHtml(h.n) + ' (' + sList.length + ')</h4><div class="pg-skin-grid">';
-      sList.forEach(function (sid) {
-        var skInfo = typeof skin === "function" ? skin(k, sid) : ["Original", "#fff", "#777"];
-        var sc = typeof customSkinInfo === "function" ? customSkinInfo(sid) : null;
-        var extra = (typeof EXTRA_SKIN_MAP !== "undefined" && EXTRA_SKIN_MAP[sid]) || null;
-        var isEq = eqCur === sid;
-        var thumb = sc ? getHeroThumbArt(k, sid) : getHeroDisplayArt(k, 0);
-        body +=
-          '<button type="button" class="pg-skin-card ' + (isEq ? "on" : "") + '" data-sid="' + sid + '">' +
-          (thumb ? '<img src="' + thumb + '" alt="">' : '<span class="pg-sk-swatch" style="background:' + skInfo[1] + '"></span>') +
-          '<strong>' + escHtml(skInfo[0]) + '</strong>' +
-          '<small>' + (isEq ? "✔ EQUIPADA" : (sc ? sc.rarity || "Arte WebP" : extra ? "Procedural" : sid === 0 ? "Base" : "Variante")) + '</small>' +
-          '</button>';
-      });
-      body += '</div></div>';
+      body = '<div id="pv-wheel-host"></div>';
     }
     info.innerHTML = body;
     M.appendChild(info);
+
+    if (viewerTab === "skins" && typeof window.mountSkinWheel === "function") {
+      var pvHost = info.querySelector("#pv-wheel-host");
+      if (pvHost) {
+        window.mountSkinWheel(pvHost, k, {
+          initialSkinId: viewerPreviewSid,
+          compact: true,
+          onPreview: function (sid) { galleryPreviewSkin = sid; },
+          onEquip: function (sid) { galleryPreviewSkin = sid; },
+        });
+      }
+    }
 
     info.querySelectorAll(".pv-rel-row").forEach(function (b) {
       b.onclick = function () { openCharacterViewer(Number(b.dataset.rid), "overview"); };
     });
     var ob = info.querySelector("#pv-open-bag");
     if (ob) ob.onclick = function () { deactivate3DStage(); gear(); };
-    info.querySelectorAll(".pg-skin-card").forEach(function (b) {
-      b.onclick = function () {
-        var sid = Number(b.dataset.sid);
-        var res = typeof equipSkin === "function" ? equipSkin(k, sid) : { ok: false, reason: "Skin bloqueada." };
-        if (!res.ok) {
-          piraToast(res.reason || "Você precisa desbloquear esta skin primeiro.");
-          return;
-        }
-        if (typeof Pira3D !== "undefined" && Pira3D.setHero) Pira3D.setHero(getHeroInfoFor3D(k, sid));
-        piraToast("Skin equipada: " + res.name + "!");
-        openCharacterViewer(k, "skins");
-      };
-    });
 
     var dock = document.createElement("div");
     dock.className = "pv-anim-dock";
@@ -1185,6 +1190,7 @@
   function openRacesHub() {
     currentScreen = "races";
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("encyclopedia");
     setScreenClass("pira-hub pira-hub-races");
     var r = RACE_MAP[selectedRaceId] || RACES[0];
     var rLv = getRaceLevel(r.id);
@@ -1237,6 +1243,7 @@
   function openDivinesHub() {
     currentScreen = "divines";
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("encyclopedia");
     setScreenClass("pira-hub pira-divine-bg");
     var divs = typeof getDivineHeroes === "function" ? getDivineHeroes() : [];
 
@@ -1278,6 +1285,7 @@
   function openRaidsHub() {
     currentScreen = "raids";
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("raid");
     setScreenClass("pira-hub pira-hub-raids");
     var r = RAIDS.find(function (x) { return x.id === selectedRaidId; }) || RAIDS[0];
     var maxDiff = getRaidUnlockedDiff(r.id);
@@ -1288,6 +1296,7 @@
       '<div class="ph-header">' +
       '  <button type="button" class="pira-back-btn" id="ph-back">←</button>' +
       '  <div><h2>Raids Offline</h2><small>7 Chefes Multi-Fase · 3 Dificuldades · Recompensas Garantidas Locais</small></div>' +
+      '  <button type="button" class="v15-btn-gold" id="ph-open-online" style="margin-left:auto;width:auto">⚔ Raid Online (Co-op)</button>' +
       '</div>' +
       '<div class="ph-split">' +
       '  <div class="ph-list">';
@@ -1333,6 +1342,10 @@
     html += '  </div></div>';
     M.innerHTML = html;
     M.querySelector("#ph-back").onclick = piraLobby;
+    var onlineBtn = M.querySelector("#ph-open-online");
+    if (onlineBtn) onlineBtn.onclick = function () {
+      if (typeof openRaidOnlineHub === "function") openRaidOnlineHub(openRaidsHub);
+    };
     M.querySelectorAll(".ph-race-item").forEach(function (b) {
       b.onclick = function () { selectedRaidId = b.dataset.rid; openRaidsHub(); };
     });
@@ -1344,6 +1357,7 @@
   // ===== 7. HUB DE EVOLUÇÕES FUNCIONAIS =====
   function openEvolutionHub(heroId) {
     currentScreen = "evo";
+    if (typeof setMusicTheme === "function") setMusicTheme("arsenal");
     if (heroId != null && H[heroId]) selectedEvoHero = heroId;
     var k = selectedEvoHero;
     var h = H[k] || H[2];
@@ -1496,6 +1510,7 @@
   function openInventoryHub() {
     currentScreen = "inventory";
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("arsenal");
     setScreenClass("pira-hub pira-hub-inv");
     var all = buildInventoryEntries();
     var qLow = (invQuery || "").trim().toLowerCase();
@@ -1613,6 +1628,7 @@
     currentScreen = "story";
     if (tab) storyTab = tab;
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("encyclopedia");
     setScreenClass("pira-hub pira-hub-story");
 
     var myth = typeof CRYSTAL_MYTHOLOGY !== "undefined" ? CRYSTAL_MYTHOLOGY : { title: "Mitologia", subtitle: "", pillars: [], crystalTypes: [] };
@@ -1713,6 +1729,7 @@
   function openSkinsVaultHub() {
     currentScreen = "skins";
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("gallery");
     setScreenClass("pira-hub pira-hub-skins");
     var all = getAllCatalogSkins();
     var filtered = skinsFilterCat === "Todas" ? all : all.filter(function (s) { return s.category === skinsFilterCat; });
@@ -1767,6 +1784,7 @@
   function openRewardsHub() {
     currentScreen = "rewards";
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("menu");
     setScreenClass("pira-hub");
     var today = new Date().toISOString().slice(0, 10);
     var claimedToday = dailyClaim.lastDay === today;
@@ -1868,6 +1886,7 @@
     currentScreen = "infinite";
     if (tab) infTab = tab;
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("infinite");
     setScreenClass("pira-hub pira-inf-bg");
     var bestW = Math.max(infData.bestWave || 0, best || 0);
     var infHeroes = getInfiniteHeroes();
@@ -2008,6 +2027,7 @@
   function openCampaignHub(idx) {
     currentScreen = "campaign";
     deactivate3DStage();
+    if (typeof setMusicTheme === "function") setMusicTheme("campaign");
     var list = typeof CH !== "undefined" ? CH : [];
     if (!list.length) return;
     if (idx != null) campSelIdx = Math.max(0, Math.min(list.length - 1, idx));

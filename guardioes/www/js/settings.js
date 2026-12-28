@@ -119,10 +119,9 @@ function panel(ask) {
     } else if (activeTab === "audio") {
       sec.innerHTML =
         '<div class="cfg-row-v14"><span>Música</span><input type="range" id="cg-mv" min="0" max="100" value="' + Math.round((cfg.mv == null ? 1 : cfg.mv) * 100) + '"></div>' +
-        '<div class="cfg-row-v14"><span>Efeitos e Vozes</span><input type="range" id="cg-sv" min="0" max="100" value="' + Math.round((cfg.sv == null ? 1 : cfg.sv) * 100) + '"></div>' +
+        '<div class="cfg-row-v14"><span>Efeitos Sonoros (SFX)</span><input type="range" id="cg-sv" min="0" max="100" value="' + Math.round((cfg.sv == null ? 1 : cfg.sv) * 100) + '"></div>' +
         '<div class="cfg-row-v14"><span>Música Master</span><button type="button" class="pira-chip-btn ' + (cfg.mus !== 0 ? "on" : "") + '" id="cg-mus">' + (cfg.mus !== 0 ? "♪ Ligada" : "🔇 Mutada") + '</button></div>' +
-        '<div class="cfg-row-v14"><span>Efeitos SFX</span><button type="button" class="pira-chip-btn ' + (cfg.sfx !== 0 ? "on" : "") + '" id="cg-sfx">' + (cfg.sfx !== 0 ? "🔊 Ligados" : "🔇 Mutados") + '</button></div>' +
-        '<div class="cfg-row-v14"><span>Vozes em Combate</span><button type="button" class="pira-chip-btn ' + (cfg.voz !== 0 ? "on" : "") + '" id="cg-voz">' + (cfg.voz !== 0 ? "Ligadas" : "Desligadas") + '</button></div>';
+        '<div class="cfg-row-v14"><span>Efeitos SFX</span><button type="button" class="pira-chip-btn ' + (cfg.sfx !== 0 ? "on" : "") + '" id="cg-sfx">' + (cfg.sfx !== 0 ? "🔊 Ligados" : "🔇 Mutados") + '</button></div>';
     } else if (activeTab === "graficos") {
       sec.innerHTML =
         '<div class="cfg-row-v14"><span>Qualidade Visual</span><button type="button" class="pira-chip-btn" id="cg-qual">' + (typeof qualityNames !== "undefined" ? qualityNames[quality()] : "Alto") + '</button></div>' +
@@ -149,10 +148,10 @@ function panel(ask) {
           : '<div class="cfg-row-v14"><span>Dados Salvos</span><b>Protegidos (offline)</b></div>');
     } else if (activeTab === "sobre") {
       sec.innerHTML =
-        '<div class="cfg-row-v14"><span>Título</span><b>Guardiões do Cristal V15 — Rebirth</b></div>' +
-        '<div class="cfg-row-v14"><span>Versão APK</span><b>15.0-rebirth (Build 22)</b></div>' +
-        '<div class="cfg-row-v14"><span>Elenco</span><b>66 Guardiãs com arte V15</b></div>' +
-        '<div class="cfg-row-v14"><span>Motor Gráfico</span><b>HTML5 Canvas + Three.js WebGL</b></div>';
+        '<div class="cfg-row-v14"><span>Título</span><b>Guardiões do Cristal V16</b></div>' +
+        '<div class="cfg-row-v14"><span>Edição</span><b>16.0 — Definitive (Offline + Raid Online)</b></div>' +
+        '<div class="cfg-row-v14"><span>Elenco</span><b>66 Guardiãs · 29 Spritesheets · 37+ Skins</b></div>' +
+        '<div class="cfg-row-v14"><span>Motor Gráfico</span><b>HTML5 Canvas + Three.js Pooled WebGL</b></div>';
     }
 
     box.appendChild(sec);
@@ -191,8 +190,6 @@ function panel(ask) {
       if (musBtn) musBtn.onclick = function () { cfg.mus = cfg.mus === 0 ? 1 : 0; gains(); save(); renderSettingsPanel(); };
       var sfxBtn = sec.querySelector("#cg-sfx");
       if (sfxBtn) sfxBtn.onclick = function () { cfg.sfx = cfg.sfx === 0 ? 1 : 0; gains(); save(); renderSettingsPanel(); };
-      var vozBtn = sec.querySelector("#cg-voz");
-      if (vozBtn) vozBtn.onclick = function () { cfg.voz = cfg.voz === 0 ? 1 : 0; save(); renderSettingsPanel(); };
     } else if (activeTab === "graficos") {
       var qBtn = sec.querySelector("#cg-qual");
       if (qBtn) qBtn.onclick = function () { changeQuality(); renderSettingsPanel(); };
@@ -202,7 +199,7 @@ function panel(ask) {
       if (shkBtn) shkBtn.onclick = function () { cfg.shake = cfg.shake === 0 ? 1 : 0; if (cfg.shake === 0 && S) S.shake = 0; save(); renderSettingsPanel(); };
     } else if (activeTab === "controles") {
       var auBtn = sec.querySelector("#cg-autoup");
-      if (auBtn) auBtn.onclick = function () { cfg.autoUp = cfg.autoUp ? 0 : 1; save(); renderSettingsPanel(); };
+      if (auBtn) auBtn.onclick = function () { cfg.autoUp = cfg.autoUp ? 0 : 1; save(); if (typeof syncAutoUpHudBtn === "function") syncAutoUpHudBtn(); renderSettingsPanel(); };
       var spdBtn = sec.querySelector("#cg-spd");
       if (spdBtn) spdBtn.onclick = function () { if (typeof S !== "undefined" && S) S.speed = (S.speed % 3) + 1; renderSettingsPanel(); };
       var cm2Btn = sec.querySelector("#cg-cam2");
@@ -242,7 +239,7 @@ function panel(ask) {
         ov.querySelector("#rcfg-no").onclick = function () { ov.remove(); };
         ov.querySelector("#rcfg-yes").onclick = function () {
           var savedTeam = cfg.team;
-          cfg.mv = 1; cfg.sv = 1; cfg.mus = 1; cfg.sfx = 1; cfg.voz = 1;
+          cfg.mv = 1; cfg.sv = 1; cfg.mus = 1; cfg.sfx = 1; delete cfg.voz;
           cfg.low = 0; cfg.quality = 2; cfg.shake = 1; cfg.autoUp = 0; cfg.cam2 = 0; cfg.tips = 1; cfg.st = 1; cfg.hiContrast = 0;
           if (savedTeam) cfg.team = savedTeam;
           document.body.classList.remove("v15-hi-contrast");

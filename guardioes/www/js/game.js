@@ -45,6 +45,24 @@ var B = [
     "Chuva de ouro",
     "Horda",
   ];
+function hex6(c) {
+  if (!c || typeof c !== "string") return "#9988ff";
+  var s = c.trim();
+  if (s[0] === "#" && s.length === 4) {
+    return "#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+  }
+  if (s[0] === "#" && s.length >= 7) return s.slice(0, 7);
+  return s;
+}
+function hexAlpha(c, aHex) {
+  var s = hex6(c);
+  if (s[0] === "#" && s.length === 7) return s + (aHex || "ff");
+  return s;
+}
+if (typeof window !== "undefined") {
+  window.hex6 = hex6;
+  window.hexAlpha = hexAlpha;
+}
 var H =
   "Ren,0,60,c33,e8455a,8;Lia,1,80,fd6,3fbf6f,1;Pira,2,110,6f9e4c,5b2d8e,1;Yuki,3,90,eef,45c4ee,0;Hana,4,100,fac,d69cff,0;Aoi,0,75,36c,247,0;Mika,1,100,f73,a52,8;Suzu,3,70,9df,368,8;Rin,2,130,222,b22,4;Noa,0,120,ddd,333,4;Emi,6,130,fd8,fff,1;Kira,1,140,a4f,213,2;Sora,3,135,7cf,fff,2;Juno,6,160,f48,624,2;Tomo,0,150,850,776,0;Vivi,1,170,3b8,164,1;Nami,3,180,26a,0aa,1;Aurora,2,240,ffe,fb3,6;Umbra,0,230,627,112,13;Celeste,1,260,bdf,54c,7;Midas,5,80,fc4,a80,1;Mira,0,160,312,a1283c,32;Noell,2,140,643,c43,0;Lyra,3,170,326,63a,32;Elena,4,150,fd7,eee,32;Sigrid,1,190,ec8,375,64;Astraea,2,400,dff,238,36;Vera,3,130,822,eee,48;Sylva,1,175,5cc,274,33;Iris,3,200,ccd,334,32;Dalia,6,190,db6,556,32;Lilith,2,240,f5a,618,1;Ossos,1,220,ddd,445,0;Eco,0,200,9ef,368,0;Mimi,0,220,fa0,b4c,0;Draka,2,350,e33,813,0"
     .split(";")
@@ -58,8 +76,8 @@ var H =
         n: v[0],
         ty: y,
         c: c,
-        hair: "#" + v[3],
-        col: "#" + v[4],
+        hair: hex6("#" + v[3]),
+        col: hex6("#" + v[4]),
         st: +v[5],
         r: b[0],
         d: b[1] * m,

@@ -1,5 +1,6 @@
 {
-  "name": "Guardiões do Cristal",
-  "description": "Tower defense fantasy game where guardians protect the crystal across 11 maps with 40 heroines.",
-  "requestFramePermissions": []
+  "name": "Guardiões do Cristal V15",
+  "description": "Tower defense RPG Guardiões do Cristal V15 — Rebirth com 66 heroínas, efeitos 3D Three.js, trilhas por ambiente e transparência real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

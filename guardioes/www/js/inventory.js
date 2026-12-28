@@ -28,6 +28,7 @@ function loot(df) {
   save();
 }
 function gear() {
+  if (typeof setMusicTheme === "function") setMusicTheme("arsenal");
   page(
     "Equipamentos",
     "Minério: " +

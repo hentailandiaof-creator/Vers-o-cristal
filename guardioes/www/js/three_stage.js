@@ -171,10 +171,15 @@ const Pira3D = (() => {
     const c = 256;
     ctx.clearRect(0, 0, 512, 512);
 
+    const _ha = (h, a) => {
+      const s = String(h || '#9988ff').trim();
+      const base = (s[0] === '#' && s.length === 4) ? '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3] : (s[0] === '#' && s.length >= 7 ? s.slice(0, 7) : s);
+      return base[0] === '#' && base.length === 7 ? base + a : base;
+    };
     const glow = ctx.createRadialGradient(c, c, 90, c, c, 248);
     glow.addColorStop(0, 'rgba(130,90,255,0.0)');
-    glow.addColorStop(0.65, primaryHex + '40');
-    glow.addColorStop(0.86, accentHex + '77');
+    glow.addColorStop(0.65, _ha(primaryHex, '40'));
+    glow.addColorStop(0.86, _ha(accentHex, '77'));
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
@@ -213,7 +218,7 @@ const Pira3D = (() => {
     }
 
     // Inner sacred star polygon
-    ctx.strokeStyle = accentHex + 'aa';
+    ctx.strokeStyle = _ha(accentHex, 'aa');
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let i = 0; i <= 6; i++) {
@@ -241,7 +246,10 @@ const Pira3D = (() => {
 
     // Elegant luminous silhouette emblem card when hero uses atlas/canvas fallback
     const gr = ctx.createRadialGradient(256, 360, 20, 256, 360, 220);
-    gr.addColorStop(0, col + 'bb');
+    const _c6 = (typeof col === 'string' && col[0] === '#' && col.length === 4)
+      ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3]
+      : (typeof col === 'string' && col[0] === '#' && col.length >= 7 ? col.slice(0, 7) : '#9b7cff');
+    gr.addColorStop(0, _c6 + 'bb');
     gr.addColorStop(0.55, '#3b1c7a88');
     gr.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = gr;

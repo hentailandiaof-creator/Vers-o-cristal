@@ -269,7 +269,7 @@ function paintTerrain() {
       const px = rng() * 800, py = 46 + rng() * 394;
       if (distToPath(px, py, path) < 30) continue;
       const gCol = st.bush[i % 3];
-      canvas.strokeStyle = gCol + "cc";
+      canvas.strokeStyle = typeof hexAlpha === "function" ? hexAlpha(gCol, "cc") : gCol;
       canvas.lineWidth = 1.4;
       canvas.beginPath();
       canvas.moveTo(px, py);
@@ -289,10 +289,10 @@ function paintTerrain() {
     canvas.lineJoin = canvas.lineCap = "round";
     for (const [width, color] of [
       [58, "rgba(12,10,18,0.22)"],
-      [50, st.edge + "99"],
+      [50, typeof hexAlpha === "function" ? hexAlpha(st.edge, "99") : st.edge],
       [44, "rgba(22,16,24,0.48)"],
-      [39, st.dirt + "e6"],
-      [32, st.inner + "dc"],
+      [39, typeof hexAlpha === "function" ? hexAlpha(st.dirt, "e6") : st.dirt],
+      [32, typeof hexAlpha === "function" ? hexAlpha(st.inner, "dc") : st.inner],
       [22, "rgba(255,244,218,0.20)"],
     ]) {
       traceCurve(canvas, curve);
@@ -349,7 +349,7 @@ function paintTerrain() {
     // Fine pebble grain & subtle glowing center trail dots
     const centerSamples = sampleCurve(curve, 22);
     for (const sp of centerSamples) {
-      canvas.fillStyle = st.glow + "88";
+      canvas.fillStyle = typeof hexAlpha === "function" ? hexAlpha(st.glow, "88") : st.glow;
       canvas.beginPath();
       canvas.arc(sp.x, sp.y, 1.6, 0, Math.PI * 2);
       canvas.fill();

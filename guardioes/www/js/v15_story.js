@@ -297,61 +297,135 @@
     if (existing) existing.remove();
     var act = 0;
     var timer = null;
+    var useVideo = true;
     var ov = document.createElement("div");
     ov.id = "v15-intro-overlay";
     ov.className = "v15-intro-overlay";
 
     function finish() {
       if (timer) { clearInterval(timer); timer = null; }
+      var vid = ov.querySelector("#v16-intro-vid");
+      if (vid && vid.pause) { try { vid.pause(); } catch (e) {} }
       localStorage.setItem("v15IntroSeen", "1");
       ov.remove();
       if (typeof onFinish === "function") onFinish();
     }
 
-    function render() {
-      var a = INTRO_ACTS[act];
-      var isLast = act >= INTRO_ACTS.length - 1;
-      var title = typeof bi === "function" ? bi(a.titlePt, a.titleEn) : a.titlePt;
-      var text = typeof bi === "function" ? bi(a.textPt, a.textEn) : a.textPt;
+    function renderFallbackSlideshow() {
+      if (timer) { clearInterval(timer); timer = null; }
+      var renderSlide = function () {
+        var a = INTRO_ACTS[act];
+        var isLast = act >= INTRO_ACTS.length - 1;
+        var title = typeof bi === "function" ? bi(a.titlePt, a.titleEn) : a.titlePt;
+        var text = typeof bi === "function" ? bi(a.textPt, a.textEn) : a.textPt;
+        ov.innerHTML =
+          '<img class="v15-intro-bg" src="' + a.img + '" alt="" />' +
+          '<div class="v15-intro-shade"></div>' +
+          '<div class="v15-intro-top">' +
+            '<span class="v15-intro-badge">✦ ' + (typeof t === "function" ? t("introTitle") : "A Origem dos Cinco Cristais") + '</span>' +
+            '<div class="v15-intro-ctrl">' +
+              '<button type="button" id="v15-in-aud">' + (_introAudio ? "Som: ON" : "Som: OFF") + '</button>' +
+              '<button type="button" id="v15-in-skip">' + (typeof t === "function" ? t("introSkip") : "Pular") + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="v15-intro-sub">' +
+            '<div class="v15-intro-dots">' + INTRO_ACTS.map(function (_, i) { return '<i class="' + (i === act ? "on" : "") + '"></i>'; }).join("") + '</div>' +
+            '<h2>' + title + '</h2>' +
+            '<p>' + text + '</p>' +
+            '<div class="v15-intro-nav">' +
+              '<button type="button" class="v15-btn-gold" id="v15-in-next">' + (isLast ? (typeof t === "function" ? t("introDone") : "Entrar na Cidadela") : (typeof t === "function" ? t("introNext") : "Avançar")) + ' ›</button>' +
+            '</div>' +
+          '</div>';
+        ov.querySelector("#v15-in-aud").onclick = function () {
+          _introAudio = !_introAudio;
+          if (typeof cfg !== "undefined" && cfg) { cfg.mus = _introAudio ? 1 : 0; }
+          renderSlide();
+        };
+        ov.querySelector("#v15-in-skip").onclick = finish;
+        ov.querySelector("#v15-in-next").onclick = function () {
+          if (isLast) finish();
+          else { act++; renderSlide(); }
+        };
+      };
+      renderSlide();
+      timer = setInterval(function () {
+        if (!document.body.contains(ov)) { clearInterval(timer); return; }
+        if (act < INTRO_ACTS.length - 1) { act++; renderSlide(); }
+      }, 6500);
+    }
+
+    function renderVideo() {
+      var volInit = (typeof cfg !== "undefined" && cfg && cfg.mus === 0) ? 0 : Math.max(0, Math.min(1, (typeof cfg !== "undefined" && cfg && cfg.mv != null ? cfg.mv : 0.8)));
+      var first = INTRO_ACTS[0];
       ov.innerHTML =
-        '<img class="v15-intro-bg" src="' + a.img + '" alt="" />' +
+        '<video id="v16-intro-vid" class="v16-intro-video" src="art/v15/intro_v16.mp4" playsinline autoplay preload="auto"></video>' +
         '<div class="v15-intro-shade"></div>' +
         '<div class="v15-intro-top">' +
           '<span class="v15-intro-badge">✦ ' + (typeof t === "function" ? t("introTitle") : "A Origem dos Cinco Cristais") + '</span>' +
           '<div class="v15-intro-ctrl">' +
-            '<button type="button" id="v15-in-aud">' + (_introAudio ? (typeof t === "function" ? t("introAudioOn") : "Som: ON") : (typeof t === "function" ? t("introAudioOff") : "Som: OFF")) + '</button>' +
+            '<label class="v16-intro-vol"><span>♪</span><input type="range" id="v16-in-vol" min="0" max="100" value="' + Math.round(volInit * 100) + '"></label>' +
             '<button type="button" id="v15-in-skip">' + (typeof t === "function" ? t("introSkip") : "Pular") + '</button>' +
           '</div>' +
         '</div>' +
         '<div class="v15-intro-sub">' +
-          '<div class="v15-intro-dots">' + INTRO_ACTS.map(function (_, i) { return '<i class="' + (i === act ? "on" : "") + '"></i>'; }).join("") + '</div>' +
-          '<h2>' + title + '</h2>' +
-          '<p>' + text + '</p>' +
+          '<div class="v15-intro-dots" id="v16-in-dots">' + INTRO_ACTS.map(function (_, i) { return '<i class="' + (i === 0 ? "on" : "") + '"></i>'; }).join("") + '</div>' +
+          '<h2 id="v16-in-title">' + (typeof bi === "function" ? bi(first.titlePt, first.titleEn) : first.titlePt) + '</h2>' +
+          '<p id="v16-in-text">' + (typeof bi === "function" ? bi(first.textPt, first.textEn) : first.textPt) + '</p>' +
           '<div class="v15-intro-nav">' +
-            '<button type="button" class="v15-btn-gold" id="v15-in-next">' + (isLast ? (typeof t === "function" ? t("introDone") : "Entrar na Cidadela") : (typeof t === "function" ? t("introNext") : "Avançar")) + ' ›</button>' +
+            '<button type="button" class="v15-btn-gold" id="v15-in-next">' + (typeof t === "function" ? t("introDone") : "Entrar na Cidadela") + ' ›</button>' +
           '</div>' +
         '</div>';
-      ov.querySelector("#v15-in-aud").onclick = function () {
-        _introAudio = !_introAudio;
-        if (typeof cfg !== "undefined" && cfg) { cfg.mus = _introAudio ? 1 : 0; }
-        render();
+
+      var vid = ov.querySelector("#v16-intro-vid");
+      var volInp = ov.querySelector("#v16-in-vol");
+      vid.volume = volInit;
+      vid.muted = volInit === 0;
+      vid.onerror = function () {
+        if (useVideo) {
+          useVideo = false;
+          renderFallbackSlideshow();
+        }
       };
+      vid.onended = finish;
+      vid.ontimeupdate = function () {
+        var idx = Math.min(INTRO_ACTS.length - 1, Math.floor((vid.currentTime || 0) / 4.05));
+        if (idx !== act) {
+          act = idx;
+          var a = INTRO_ACTS[act];
+          var te = ov.querySelector("#v16-in-title");
+          var pe = ov.querySelector("#v16-in-text");
+          if (te) te.textContent = typeof bi === "function" ? bi(a.titlePt, a.titleEn) : a.titlePt;
+          if (pe) pe.textContent = typeof bi === "function" ? bi(a.textPt, a.textEn) : a.textPt;
+          ov.querySelectorAll("#v16-in-dots i").forEach(function (dot, di) {
+            dot.classList.toggle("on", di === act);
+          });
+        }
+      };
+      if (volInp) {
+        volInp.oninput = function () {
+          var v = Math.max(0, Math.min(1, Number(volInp.value) / 100));
+          vid.volume = v;
+          vid.muted = v === 0;
+          if (typeof cfg !== "undefined" && cfg) { cfg.mv = v; cfg.mus = v > 0 ? 1 : 0; if (typeof gains === "function") gains(); }
+        };
+      }
       ov.querySelector("#v15-in-skip").onclick = finish;
-      ov.querySelector("#v15-in-next").onclick = function () {
-        if (isLast) finish();
-        else { act++; render(); }
-      };
-      if (_introAudio && typeof setMusicTheme === "function") {
-        try { setMusicTheme("title"); } catch (e) {}
+      ov.querySelector("#v15-in-next").onclick = finish;
+
+      var playP = vid.play && vid.play();
+      if (playP && typeof playP.catch === "function") {
+        playP.catch(function () {
+          // Navegadores móveis podem bloquear autoplay com som — tenta mudo antes de cair no slideshow
+          vid.muted = true;
+          if (volInp) volInp.value = "0";
+          var p2 = vid.play && vid.play();
+          if (p2 && typeof p2.catch === "function") p2.catch(function () {});
+        });
       }
     }
 
     document.body.appendChild(ov);
-    render();
-    timer = setInterval(function () {
-      if (!document.body.contains(ov)) { clearInterval(timer); return; }
-      if (act < INTRO_ACTS.length - 1) { act++; render(); }
-    }, 6500);
+    renderVideo();
   }
 
   // Entrada cinematográfica de chefe — NÃO bloqueia combate e fica acima da hotbar!

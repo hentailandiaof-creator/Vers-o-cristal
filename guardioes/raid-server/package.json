@@ -1,0 +1,12 @@
+{
+  "name": "guardioes-raid-server",
+  "version": "16.0.0",
+  "description": "Servidor autoritativo WebSocket para Raids Online de Guardiões do Cristal V16 (compatível com Termux)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

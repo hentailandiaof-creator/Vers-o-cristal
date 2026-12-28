@@ -973,6 +973,7 @@ var V15_MENU_CONCEPT_REF = "art/v15/menu_citadel_v15.webp";
       };
     });
   }
+  if (typeof reloadMiniatures === "function") reloadMiniatures();
 
   // Atualiza manifesto V13/V14/V15 com cobertura real 66/66
   var v15Manifest = {

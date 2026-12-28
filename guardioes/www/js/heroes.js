@@ -450,14 +450,14 @@ function chibi(h) {
             : sp.secretId && typeof customSkinInfo === "function"
               ? (customSkinInfo(sp.secretId).accent || a.col)
               : (fam === "dragao" ? "#ff7a4a" : "#ffe66b");
-    ag.addColorStop(0, acol + "66");
+    ag.addColorStop(0, typeof hexAlpha === "function" ? hexAlpha(acol, "66") : acol);
     ag.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = ag;
     g.beginPath();
     g.ellipse(x, y + 20, 34 + evoLv * 4, 14 + evoLv * 2, 0, 0, 7);
     g.fill();
     if (a.divine || evoLv >= 2) {
-      g.strokeStyle = acol + "aa";
+      g.strokeStyle = typeof hexAlpha === "function" ? hexAlpha(acol, "aa") : acol;
       g.lineWidth = a.divine ? 2.2 : 1.6;
       g.beginPath();
       g.ellipse(x, y + 22, 24 + evoLv * 3, 9 + evoLv, T * 1.4, 0, 7);
@@ -478,7 +478,7 @@ function chibi(h) {
     var uSin = Math.sin(ultP * Math.PI);
     var beamGrad = g.createLinearGradient(x, y - 160, x, y + 30);
     beamGrad.addColorStop(0, "rgba(255,255,255,0)");
-    beamGrad.addColorStop(0.55, a.col + "aa");
+    beamGrad.addColorStop(0.55, typeof hexAlpha === "function" ? hexAlpha(a.col, "aa") : a.col);
     beamGrad.addColorStop(1, "#fff6c8ee");
     g.globalAlpha = uSin * 0.72;
     g.fillStyle = beamGrad;
@@ -507,6 +507,31 @@ function chibi(h) {
     g.setLineDash([]);
     g.restore();
   }
+  // V16: Estado real de animação para spritesheets (idle, walk, attack, special, ult, hurt, victory, defeat)
+  var hasCustomSkin = typeof eqs !== "undefined" && eqs && Number(eqs[k]) > 0;
+  var sheetAnimState = "idle";
+  var sheetAnimProg = 0;
+  if (isDef) {
+    sheetAnimState = "defeat";
+  } else if (isVict) {
+    sheetAnimState = "victory";
+  } else if (ultOn) {
+    sheetAnimState = "ult";
+    sheetAnimProg = ultP;
+  } else if (h.cast != null && S && S.t - h.cast < 0.55) {
+    sheetAnimState = "special";
+    sheetAnimProg = Math.max(0, Math.min(0.999, (S.t - h.cast) / 0.55));
+  } else if (hurtOn) {
+    sheetAnimState = "hurt";
+    sheetAnimProg = hurtP;
+  } else if (on) {
+    sheetAnimState = (a.ty == 0 || fam === "neko" || fam === "assassino" || fam === "corpo") && p < 0.25 ? "walk" : "attack";
+    sheetAnimProg = p;
+  }
+  var sheetFrame = (!hasCustomSkin && typeof getHeroSheetFrame === "function")
+    ? getHeroSheetFrame(k, sheetAnimState, T, sheetAnimProg, k)
+    : null;
+
   if (on && (a.ty == 0 || fam === "neko" || fam === "assassino" || fam === "corpo") && h.tx != null) {
     var dx = h.tx - x,
       dy = h.ty - y,
@@ -516,7 +541,16 @@ function chibi(h) {
     for (var i = 3; i > 0; i--) {
       if (dashCurve <= 0) break;
       g.globalAlpha = (fam === "assassino" ? 0.24 : 0.16) * (1 - i * 0.2);
-      if (sp.custom) {
+      if (sheetFrame) {
+        var stw = (sheetFrame.sw / sheetFrame.sh) * 64;
+        g.drawImage(
+          sheetFrame.img,
+          sheetFrame.sx, sheetFrame.sy, sheetFrame.sw, sheetFrame.sh,
+          x + (dx / d) * r * (1 - i * 0.22) - stw / 2,
+          y + (dy / d) * r * (1 - i * 0.22) - 32,
+          stw, 64,
+        );
+      } else if (sp.custom) {
         var tw = ((sp.b.naturalWidth || sp.b.width || 1024) / (sp.b.naturalHeight || sp.b.height || 1536)) * 64;
         g.drawImage(
           sp.b,
@@ -540,7 +574,7 @@ function chibi(h) {
     y += (dy / d) * r;
   }
   g.save();
-  g.imageSmoothingEnabled = !!sp.custom;
+  g.imageSmoothingEnabled = !!(sp.custom || sheetFrame);
   var victHop = isVict ? Math.abs(Math.sin(T * 5.2 + k * 0.7)) * 11 : 0;
   var hurtShake = hurtOn ? Math.sin(hurtP * 38) * 5 * (1 - hurtP) : 0;
   g.translate(x + hurtShake, y + 28 - selBounce - victHop + (isDef ? 6 : 0));
@@ -608,12 +642,23 @@ function chibi(h) {
     if (cyc < 0.45 && (fam === "neko" || fam === "dragao" || fam === "assassino" || m === 0))
       g.translate(0, -Math.sin((cyc / 0.45) * Math.PI) * 5);
   }
-  if (sp.custom) {
-    var cw = sp.b.naturalWidth || sp.b.width || 1024,
-      ch = sp.b.naturalHeight || sp.b.height || 1536,
-      dh = 64,
+  if (sheetFrame || sp.custom) {
+    var dh = 64, dw;
+    if (sheetFrame) {
+      var ratio = sheetFrame.sw / Math.max(1, sheetFrame.sh);
+      dw = Math.max(36, Math.min(92, ratio * dh));
+      g.drawImage(
+        sheetFrame.img,
+        sheetFrame.sx, sheetFrame.sy, sheetFrame.sw, sheetFrame.sh,
+        -dw / 2, -dh + 4, dw, dh,
+      );
+      if (typeof window !== "undefined") window._v16LastSheetDraw = (window._v16LastSheetDraw || 0) + 1;
+    } else {
+      var cw = sp.b.naturalWidth || sp.b.width || 1024,
+        ch = sp.b.naturalHeight || sp.b.height || 1536;
       dw = (cw / ch) * dh;
-    g.drawImage(sp.b, -dw / 2, -dh + 4, dw, dh);
+      g.drawImage(sp.b, -dw / 2, -dh + 4, dw, dh);
+    }
     // Damage crimson flash overlay on hurt/stun recoil
     if (hurtOn) {
       g.save();
@@ -713,7 +758,7 @@ function chibi(h) {
     } else {
       ty = -s * 12;
       rot = s * 0.65;
-      g.fillStyle = a.col + "88";
+      g.fillStyle = typeof hexAlpha === "function" ? hexAlpha(a.col, "88") : a.col;
       g.beginPath();
       g.arc(4, -18 - s * 11, Math.max(0, 10 * s), 0, 7);
       g.fill();

@@ -2,11 +2,11 @@ var PITY_RARE_MAX = 50;
 var SECRET_BASE_PCT = 0.5;
 
 var TIER = [
-  ["Comum", 74.0, [1, 9], "#9ab4cc"],
-  ["Raro", 18.0, [2, 7, 10], "#4ea3ff"],
-  ["Épico", 6.0, [3, 8, 11], "#c07aff"],
+  ["Comum", 74.0, [1, 9], "#b8c9e0"],
+  ["Raro", 18.0, [2, 7, 10], "#4ea8ff"],
+  ["Épico", 6.0, [3, 8, 11], "#cf7bff"],
   ["Lendário", 1.5, [4, 12], "#ffd05a"],
-  ["Secreta", 0.5, [201, 202, 203], "#ff5fa2"],
+  ["Secreta", 0.5, [201, 202, 203], "#ff4f6d"],
 ];
 
 var hist = load("hist", []);
@@ -19,6 +19,115 @@ var rlTab = "wheel";
 var rlBusy = false;
 var rlAngle = 0;
 var rlLastRes = null;
+var rlAmbRaf = null;
+var rlSectorImgs = {};
+var rlActiveCanvas = null;
+
+// 5 setores premium em ordem horária a partir do topo (-PI/2):
+// Comum (0) -> Raro (1) -> Épico (2) -> Secreto (4) -> Lendário (3)
+var WHEEL_SLOTS = [
+  {
+    tier: 0,
+    label: "Comum",
+    art: "art/v15/skins/portraits/skin_523_port.webp",
+    cIn: "#1e2a42",
+    cMid: "#5b6d8a",
+    cOut: "#d3e0f2",
+    rim: "#eef5ff",
+    glow: "rgba(200, 222, 255, 0.55)",
+    textCol: "#f5f9ff",
+    gemCol: "#dce9ff",
+    focusY: 0.34,
+  },
+  {
+    tier: 1,
+    label: "Raro",
+    art: "art/v15/skins/portraits/skin_527_port.webp",
+    cIn: "#071f54",
+    cMid: "#1b6de0",
+    cOut: "#66c7ff",
+    rim: "#74d4ff",
+    glow: "rgba(62, 174, 255, 0.7)",
+    textCol: "#e8f8ff",
+    gemCol: "#68d8ff",
+    focusY: 0.34,
+  },
+  {
+    tier: 2,
+    label: "Épico",
+    art: "art/v15/skins/portraits/skin_511_port.webp",
+    cIn: "#2c0d4e",
+    cMid: "#8f2fc4",
+    cOut: "#ee78d8",
+    rim: "#e898ff",
+    glow: "rgba(218, 96, 255, 0.72)",
+    textCol: "#fff0ff",
+    gemCol: "#ea88ff",
+    focusY: 0.33,
+  },
+  {
+    tier: 4,
+    label: "Secreto",
+    art: "art/v15/skins/portraits/skin_519_port.webp",
+    cIn: "#1c040b",
+    cMid: "#821222",
+    cOut: "#f02c48",
+    rim: "#ff5c76",
+    glow: "rgba(255, 58, 86, 0.8)",
+    textCol: "#ffe6ea",
+    gemCol: "#ff4866",
+    focusY: 0.34,
+  },
+  {
+    tier: 3,
+    label: "Lendário",
+    art: "art/v15/skins/portraits/skin_522_port.webp",
+    cIn: "#452404",
+    cMid: "#c98314",
+    cOut: "#ffe57a",
+    rim: "#fff0a8",
+    glow: "rgba(255, 212, 82, 0.85)",
+    textCol: "#fff9db",
+    gemCol: "#ffe46b",
+    focusY: 0.34,
+  },
+];
+
+function rlEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function rlFmtNum(n) {
+  var v = Math.floor(Number(n) || 0);
+  try { return v.toLocaleString("pt-BR"); }
+  catch (e) { return String(v); }
+}
+
+function ensureSectorImages() {
+  if (typeof Image === "undefined") return;
+  WHEEL_SLOTS.forEach(function (sl) {
+    if (rlSectorImgs[sl.art]) return;
+    var im = new Image();
+    im.onload = function () {
+      im._rlLoaded = true;
+      if (rlActiveCanvas && !rlBusy && typeof document !== "undefined" && document.body && document.body.contains(rlActiveCanvas)) {
+        drawWheel(rlActiveCanvas, rlAngle, -1, performance.now() / 1000, 0);
+      }
+    };
+    im.onerror = function () { im._rlErr = true; };
+    im.src = sl.art;
+    rlSectorImgs[sl.art] = im;
+  });
+}
+
+function stopRlAmbLoop() {
+  if (rlAmbRaf != null) {
+    cancelAnimationFrame(rlAmbRaf);
+    rlAmbRaf = null;
+  }
+}
 
 function getRates(count) {
   var c = Math.max(0, Math.floor(count || 0));
@@ -164,121 +273,449 @@ function rollSingle(forcedRoll) {
   return [k, s, dup ? 1 : 0, t, refund];
 }
 
-// 10-slot circular wheel mapping — each tier has dedicated slice positions
-var WHEEL_SLOTS = [
-  { tier: 0, label: "Comum", color: "#324968" },
-  { tier: 1, label: "Raro", color: "#2167b8" },
-  { tier: 0, label: "Comum", color: "#2a3e5a" },
-  { tier: 2, label: "Épico", color: "#7938c7" },
-  { tier: 0, label: "Comum", color: "#324968" },
-  { tier: 4, label: "Secreta", color: "#c92b70" },
-  { tier: 0, label: "Comum", color: "#2a3e5a" },
-  { tier: 1, label: "Raro", color: "#2167b8" },
-  { tier: 3, label: "Lendário", color: "#c99420" },
-  { tier: 0, label: "Comum", color: "#324968" },
-];
+function drawDiamond(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.lineTo(x + r * 0.78, y);
+  ctx.lineTo(x, y + r);
+  ctx.lineTo(x - r * 0.78, y);
+  ctx.closePath();
+}
 
-function drawWheel(cv, angle, highlightTier) {
+function drawCenterCrystal(ctx, timeSec, pulseAmt) {
+  var t = timeSec || 0;
+  var pulse = 0.5 + 0.5 * Math.sin(t * 2.8);
+  var extra = Math.max(0, pulseAmt || 0);
+
+  // Halo energético atrás do medalhão
+  var hGrad = ctx.createRadialGradient(0, 0, 18, 0, 0, 74 + pulse * 10 + extra * 18);
+  hGrad.addColorStop(0, "rgba(255, 232, 148, 0.75)");
+  hGrad.addColorStop(0.45, "rgba(186, 98, 255, 0.55)");
+  hGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = hGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, 74 + pulse * 10 + extra * 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Coroa solar dourada de 8 pontas (gira suavemente)
+  ctx.save();
+  ctx.rotate(t * 0.28);
+  for (var i = 0; i < 8; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 4);
+    var spikeLen = i % 2 === 0 ? 64 : 52;
+    var sg = ctx.createLinearGradient(0, -spikeLen, 0, -28);
+    sg.addColorStop(0, "#fff8cf");
+    sg.addColorStop(0.45, "#f0b438");
+    sg.addColorStop(1, "#7c4610");
+    ctx.fillStyle = sg;
+    ctx.strokeStyle = "#2b1306";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -spikeLen);
+    ctx.lineTo(11, -30);
+    ctx.lineTo(-11, -30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Moldura circular dourada biselada
+  var rOuter = 48;
+  var rimG = ctx.createRadialGradient(-10, -12, 8, 0, 0, rOuter);
+  rimG.addColorStop(0, "#fff9dc");
+  rimG.addColorStop(0.45, "#e6b042");
+  rimG.addColorStop(0.85, "#874e12");
+  rimG.addColorStop(1, "#3d1e07");
+  ctx.fillStyle = rimG;
+  ctx.beginPath();
+  ctx.arc(0, 0, rOuter, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fff1b8";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // Leito ametista profundo
+  var wellG = ctx.createRadialGradient(0, -6, 4, 0, 0, 39);
+  wellG.addColorStop(0, "#682aa8");
+  wellG.addColorStop(0.65, "#280f4a");
+  wellG.addColorStop(1, "#120624");
+  ctx.fillStyle = wellG;
+  ctx.beginPath();
+  ctx.arc(0, 0, 39, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cristal lapidado central animado
+  var cScale = 1 + pulse * 0.05 + extra * 0.14;
+  ctx.save();
+  ctx.scale(cScale, cScale);
+  ctx.shadowColor = "rgba(218, 128, 255, 0.95)";
+  ctx.shadowBlur = 18 + pulse * 8;
+
+  // Silhueta octogonal/hexagonal do cristal
+  var pts = [
+    [0, -31],
+    [18, -14],
+    [22, 6],
+    [0, 30],
+    [-22, 6],
+    [-18, -14],
+  ];
+  ctx.beginPath();
+  pts.forEach(function (pt, idx) {
+    if (idx === 0) ctx.moveTo(pt[0], pt[1]);
+    else ctx.lineTo(pt[0], pt[1]);
+  });
+  ctx.closePath();
+  var cg = ctx.createLinearGradient(-18, -28, 20, 26);
+  cg.addColorStop(0, "#ffffff");
+  cg.addColorStop(0.28, "#d4b0ff");
+  cg.addColorStop(0.6, "#8c46ff");
+  cg.addColorStop(1, "#3b0c82");
+  ctx.fillStyle = cg;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255, 240, 255, 0.85)";
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Facetas internas brilhantes
+  ctx.beginPath();
+  ctx.moveTo(0, -31); ctx.lineTo(0, -4); ctx.lineTo(-18, -14); ctx.closePath();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(0, -31); ctx.lineTo(18, -14); ctx.lineTo(0, -4); ctx.closePath();
+  ctx.fillStyle = "rgba(182, 226, 255, 0.55)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-22, 6); ctx.lineTo(-18, -14); ctx.lineTo(0, -4); ctx.closePath();
+  ctx.fillStyle = "rgba(168, 92, 255, 0.45)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(0, 30); ctx.lineTo(-22, 6); ctx.lineTo(0, -4); ctx.closePath();
+  ctx.fillStyle = "rgba(92, 22, 168, 0.6)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(0, 30); ctx.lineTo(0, -4); ctx.lineTo(22, 6); ctx.closePath();
+  ctx.fillStyle = "rgba(222, 128, 255, 0.52)";
+  ctx.fill();
+
+  // Reflexo cintilante que desliza pelo cristal
+  var glintX = Math.sin(t * 2.1) * 9;
+  var glintY = -12 + Math.cos(t * 1.7) * 5;
+  ctx.fillStyle = "rgba(255, 255, 255, " + (0.65 + pulse * 0.35).toFixed(2) + ")";
+  ctx.beginPath();
+  ctx.moveTo(glintX, glintY - 9);
+  ctx.lineTo(glintX + 2.5, glintY - 2.5);
+  ctx.lineTo(glintX + 9, glintY);
+  ctx.lineTo(glintX + 2.5, glintY + 2.5);
+  ctx.lineTo(glintX, glintY + 9);
+  ctx.lineTo(glintX - 2.5, glintY + 2.5);
+  ctx.lineTo(glintX - 9, glintY);
+  ctx.lineTo(glintX - 2.5, glintY - 2.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawWheel(cv, angle, highlightTier, timeSec, pointerRecoil) {
   if (!cv) return;
   var ctx = cv.getContext("2d");
+  if (!ctx) return;
   var W = cv.width, H = cv.height;
-  var cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.44;
+  var cx = W / 2, cy = H / 2;
+  var R = Math.min(W, H) * 0.41;
+  var t = timeSec != null ? timeSec : 0;
+  var recoil = pointerRecoil || 0;
   ctx.clearRect(0, 0, W, H);
 
-  // Outer ambient glow
-  var og = ctx.createRadialGradient(cx, cy, R * 0.65, cx, cy, R * 1.15);
-  og.addColorStop(0, "rgba(255,216,107,0.18)");
-  og.addColorStop(0.6, "rgba(192,122,255,0.16)");
-  og.addColorStop(1, "rgba(0,0,0,0)");
+  // Halo cósmico externo violeta-dourado
+  var og = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.2);
+  og.addColorStop(0, "rgba(255, 218, 128, 0.25)");
+  og.addColorStop(0.52, "rgba(182, 82, 255, 0.36)");
+  og.addColorStop(0.8, "rgba(88, 168, 255, 0.14)");
+  og.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = og;
   ctx.beginPath();
-  ctx.arc(cx, cy, R * 1.15, 0, Math.PI * 2);
+  ctx.arc(cx, cy, R * 1.2, 0, Math.PI * 2);
   ctx.fill();
 
   var n = WHEEL_SLOTS.length;
   var step = (Math.PI * 2) / n;
+
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle);
 
+  // Sombra profunda sob o aro dourado
+  ctx.fillStyle = "rgba(8, 3, 20, 0.9)";
+  ctx.beginPath();
+  ctx.arc(0, 0, R + 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Setores de raridade com arte anime real + iluminação elemental
   for (var i = 0; i < n; i++) {
     var sl = WHEEL_SLOTS[i];
     var a0 = i * step - Math.PI / 2 - step / 2;
     var a1 = a0 + step;
+    var am = a0 + step / 2;
+    var isWin = highlightTier === sl.tier;
+
+    ctx.save();
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, R, a0, a1);
     ctx.closePath();
-    var grad = ctx.createRadialGradient(0, 0, R * 0.16, 0, 0, R);
-    grad.addColorStop(0, "#141d38");
-    grad.addColorStop(1, sl.color);
-    ctx.fillStyle = grad;
+    ctx.clip();
+
+    // Gradiente radial elemental rico
+    var gx = Math.cos(am) * R * 0.58;
+    var gy = Math.sin(am) * R * 0.58;
+    var wg = ctx.createRadialGradient(gx, gy, R * 0.08, 0, 0, R * 1.08);
+    wg.addColorStop(0, isWin ? "#fff8d8" : sl.cOut);
+    wg.addColorStop(0.48, sl.cMid);
+    wg.addColorStop(1, sl.cIn);
+    ctx.fillStyle = wg;
+    ctx.fillRect(-R, -R, R * 2, R * 2);
+
+    // Raios sutis de cristalização no fundo do setor
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1.4;
+    for (var ray = -2; ray <= 2; ray++) {
+      var ra = am + ray * 0.19;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(ra) * R, Math.sin(ra) * R);
+      ctx.stroke();
+    }
+
+    // Retrato anime oficial recortado dentro da fatia (sempre ereto e legível!)
+    var im = rlSectorImgs[sl.art];
+    if (im && im._rlLoaded && im.naturalWidth > 0 && im.naturalHeight > 0) {
+      var dist = R * 0.59;
+      var ix = Math.cos(am) * dist;
+      var iy = Math.sin(am) * dist;
+      ctx.save();
+      ctx.translate(ix, iy);
+      ctx.rotate(-angle);
+      var drawSize = R * 0.68;
+      var aspect = im.naturalWidth / im.naturalHeight;
+      var dw = aspect >= 1 ? drawSize : drawSize * aspect;
+      var dh = aspect >= 1 ? drawSize / aspect : drawSize;
+      ctx.shadowColor = sl.glow;
+      ctx.shadowBlur = isWin ? 20 : 10;
+      ctx.drawImage(im, -dw / 2, -dh * (sl.focusY || 0.34) + 6, dw, dh);
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    // Vinheta luminosa na borda externa do setor
+    var edgeG = ctx.createRadialGradient(0, 0, R * 0.72, 0, 0, R);
+    edgeG.addColorStop(0, "rgba(0,0,0,0)");
+    edgeG.addColorStop(1, isWin ? "rgba(255,242,175,0.5)" : "rgba(0,0,0,0.32)");
+    ctx.fillStyle = edgeG;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, a0, a1);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
     ctx.fill();
 
-    ctx.lineWidth = highlightTier === sl.tier ? 3 : 1.5;
-    ctx.strokeStyle = highlightTier === sl.tier ? "#fff3b8" : "rgba(255,224,150,0.45)";
+    // Brilho dourado de contorno quando vence
+    if (isWin) {
+      ctx.strokeStyle = "#fff8ca";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R - 3, a0, a1);
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Etiqueta de raridade ereta com losango luminoso e contraste nítido
+    ctx.save();
+    var lx = Math.cos(am) * (R * 0.84);
+    var ly = Math.sin(am) * (R * 0.84);
+    ctx.translate(lx, ly);
+    ctx.rotate(-angle);
+    ctx.font = "800 17px Georgia, serif";
+    var tw = ctx.measureText(sl.label).width;
+    var pw = tw + 30;
+    var ph = 24;
+    ctx.fillStyle = isWin ? "rgba(56, 30, 6, 0.88)" : "rgba(12, 5, 28, 0.76)";
+    ctx.strokeStyle = isWin ? "#fff5bd" : sl.rim;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-pw / 2 + 8, -ph / 2);
+    ctx.lineTo(pw / 2 - 8, -ph / 2);
+    ctx.quadraticCurveTo(pw / 2, -ph / 2, pw / 2, 0);
+    ctx.quadraticCurveTo(pw / 2, ph / 2, pw / 2 - 8, ph / 2);
+    ctx.lineTo(-pw / 2 + 8, ph / 2);
+    ctx.quadraticCurveTo(-pw / 2, ph / 2, -pw / 2, 0);
+    ctx.quadraticCurveTo(-pw / 2, -ph / 2, -pw / 2 + 8, -ph / 2);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
-    // Rim gem dot
-    var am = a0 + step / 2;
-    ctx.save();
-    ctx.rotate(am);
-    ctx.fillStyle = TIER[sl.tier][3];
-    ctx.beginPath();
-    ctx.arc(R * 0.87, 0, sl.tier === 4 ? 5.5 : 4, 0, Math.PI * 2);
+    // Pequeno losango brilhante à esquerda do nome
+    drawDiamond(ctx, -pw / 2 + 12, 0, 4.8);
+    ctx.fillStyle = sl.gemCol;
     ctx.fill();
-    ctx.fillStyle = sl.tier >= 3 ? "#fff8d6" : "#eef6ff";
-    ctx.font = (sl.tier === 4 ? "700 11px " : "600 10px ") + "system-ui, sans-serif";
-    ctx.textAlign = "right";
+
+    ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(sl.label, R * 0.77, 0);
+    ctx.fillStyle = isWin ? "#fffbe0" : sl.textCol;
+    ctx.fillText(sl.label, -pw / 2 + 21, 1);
     ctx.restore();
   }
 
-  // Ornate brass rim
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = "#e3b868";
+  // Divisórias douradas biseladas duplas entre os 5 setores
+  for (var d = 0; d < n; d++) {
+    var da = d * step - Math.PI / 2 - step / 2;
+    ctx.save();
+    ctx.rotate(da);
+    var dg = ctx.createLinearGradient(0, -5, 0, 5);
+    dg.addColorStop(0, "#fff8cf");
+    dg.addColorStop(0.5, "#e2a634");
+    dg.addColorStop(1, "#5c3008");
+    ctx.fillStyle = dg;
+    ctx.strokeStyle = "#261104";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -4.5);
+    ctx.lineTo(R + 3, -3.5);
+    ctx.lineTo(R + 3, 3.5);
+    ctx.lineTo(0, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Aro externo ornamentado em ouro maciço + trilha de runas mágicas
+  ctx.lineWidth = 18;
+  var outerGold = ctx.createLinearGradient(-R, -R, R, R);
+  outerGold.addColorStop(0, "#fff5c2");
+  outerGold.addColorStop(0.25, "#e0a232");
+  outerGold.addColorStop(0.5, "#7c460e");
+  outerGold.addColorStop(0.75, "#f7cb60");
+  outerGold.addColorStop(1, "#5e320a");
+  ctx.strokeStyle = outerGold;
   ctx.beginPath();
-  ctx.arc(0, 0, R, 0, Math.PI * 2);
+  ctx.arc(0, 0, R + 7, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "#fff1bd";
+  // Canaleta escura interna com inscrições rúnicas douradas
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#200c36";
   ctx.beginPath();
-  ctx.arc(0, 0, R - 5, 0, Math.PI * 2);
+  ctx.arc(0, 0, R + 7, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Center medallion
-  var cg = ctx.createRadialGradient(-4, -5, 2, 0, 0, 26);
-  cg.addColorStop(0, "#fff5c8");
-  cg.addColorStop(0.5, "#d8a048");
-  cg.addColorStop(1, "#5c3416");
-  ctx.fillStyle = cg;
-  ctx.beginPath();
-  ctx.arc(0, 0, 24, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#2b160c";
+  ctx.save();
+  ctx.strokeStyle = "rgba(255, 228, 148, 0.72)";
   ctx.lineWidth = 2;
+  ctx.setLineDash([4, 9, 1.5, 9]);
+  ctx.beginPath();
+  ctx.arc(0, 0, R + 7, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = "#24122e";
-  ctx.font = "bold 18px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("✦", 0, 1);
+  ctx.restore();
+
+  // Filetes brilhantes interno e externo
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "#fff6cf";
+  ctx.beginPath();
+  ctx.arc(0, 0, R + 15.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = "#ffe9a0";
+  ctx.beginPath();
+  ctx.arc(0, 0, R - 1.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 20 cravos de pérola e 4 gemas de diamante cardeais
+  for (var p = 0; p < 20; p++) {
+    var pa = (p / 20) * Math.PI * 2;
+    var px = Math.cos(pa) * (R + 7);
+    var py = Math.sin(pa) * (R + 7);
+    var isCard = p % 5 === 0;
+    if (isCard) {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(pa + Math.PI / 2);
+      drawDiamond(ctx, 0, 0, 9.5);
+      var dgGem = ctx.createLinearGradient(-6, -8, 6, 8);
+      dgGem.addColorStop(0, "#ffffff");
+      dgGem.addColorStop(0.5, "#74d4ff");
+      dgGem.addColorStop(1, "#2a5cd8");
+      ctx.fillStyle = dgGem;
+      ctx.fill();
+      ctx.strokeStyle = "#fff4c6";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = p % 2 === 0 ? "#fff6cc" : "#d8a8ff";
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
   ctx.restore();
 
-  // Top pointer triangle
-  ctx.fillStyle = "#ffd97d";
-  ctx.strokeStyle = "#2b160c";
-  ctx.lineWidth = 2;
+  // Medalhão central animado com cristal (mantém brilho suave)
+  ctx.save();
+  ctx.translate(cx, cy);
+  drawCenterCrystal(ctx, t, highlightTier >= 0 ? 1 : 0);
+  ctx.restore();
+
+  // Ponteiro supremo dourado facetado no topo (com leve recuo físico ao girar!)
+  ctx.save();
+  ctx.translate(cx, cy - R - 10);
+  ctx.rotate(recoil);
+  ctx.shadowColor = "rgba(255, 224, 128, 0.9)";
+  ctx.shadowBlur = 14;
+  var ptrG = ctx.createLinearGradient(0, -28, 0, 32);
+  ptrG.addColorStop(0, "#fffbe0");
+  ptrG.addColorStop(0.45, "#f5be44");
+  ptrG.addColorStop(1, "#9a540e");
+  ctx.fillStyle = ptrG;
+  ctx.strokeStyle = "#2b1306";
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.moveTo(cx, cy - R + 12);
-  ctx.lineTo(cx - 12, cy - R - 12);
-  ctx.lineTo(cx + 12, cy - R - 12);
+  ctx.moveTo(0, 32);
+  ctx.lineTo(-18, -6);
+  ctx.lineTo(0, -28);
+  ctx.lineTo(18, -6);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Faceta clara esquerda
+  ctx.beginPath();
+  ctx.moveTo(0, 30);
+  ctx.lineTo(-16, -6);
+  ctx.lineTo(0, -25);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(255, 255, 232, 0.35)";
+  ctx.fill();
+
+  // Gema central do ponteiro
+  drawDiamond(ctx, 0, -5, 7);
+  ctx.fillStyle = "#fff6cf";
+  ctx.fill();
+  ctx.strokeStyle = "#8a520c";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function targetAngleForTier(tierIdx) {
@@ -290,7 +727,7 @@ function targetAngleForTier(tierIdx) {
   var step = (Math.PI * 2) / WHEEL_SLOTS.length;
   // Pointer is at top (-PI/2), slot i center is at i*step - PI/2 when angle=0
   var slotOffset = -pick * step;
-  var jitter = (Math.random() - 0.5) * step * 0.4;
+  var jitter = (Math.random() - 0.5) * step * 0.34;
   return slotOffset + jitter;
 }
 
@@ -301,7 +738,8 @@ function card(r, i) {
   var b = document.createElement("div");
   b.className = "rl-card" + (isSec ? " rl-secret-card" : "");
   b.style.borderColor = t[3];
-  b.style.animationDelay = i * 0.09 + "s";
+  b.style.setProperty("--rl-card-c", t[3]);
+  b.style.animationDelay = i * 0.06 + "s";
 
   if (isSec) {
     var im = document.createElement("img");
@@ -315,19 +753,12 @@ function card(r, i) {
 
   var info = document.createElement("div");
   info.className = "rl-card-info";
-  var sName = isSec ? SECRET_SKINS[s].name : (SK[s] ? SK[s][0] : "Skin");
+  var sName = isSec ? SECRET_SKINS[s].name : (typeof SK !== "undefined" && SK[s] ? SK[s][0] : "Skin");
   var repText = dup ? " · rep +" + (refund || 30) : "";
   info.innerHTML =
-    "<strong>" +
-    H[k].n +
-    "</strong><span>" +
-    sName +
-    '</span><em style="color:' +
-    t[3] +
-    '">' +
-    t[0] +
-    repText +
-    "</em>";
+    "<strong>" + rlEsc(H[k] ? H[k].n : "Guardiã") + "</strong>" +
+    "<span>" + rlEsc(sName) + "</span>" +
+    '<em style="color:' + t[3] + '">' + rlEsc(t[0] + repText) + "</em>";
   b.appendChild(info);
 
   if (isSec) {
@@ -336,6 +767,43 @@ function card(r, i) {
     };
   }
   return b;
+}
+
+function showSpinResultModal(out, count) {
+  var old = document.getElementById("rl-spin-modal");
+  if (old) old.remove();
+  var ov = document.createElement("div");
+  ov.id = "rl-spin-modal";
+  ov.className = "rl-res-modal";
+
+  var box = document.createElement("div");
+  box.className = "rl-res-box";
+  box.innerHTML =
+    '<div class="rl-res-head">' +
+      '<span class="rl-kicker">✦ RECOMPENSAS DO SANTUÁRIO ✦</span>' +
+      '<h3>' + (count === 1 ? "Resultado do Giro" : "Resultados (" + count + "x)") + '</h3>' +
+    '</div>';
+
+  var grid = document.createElement("div");
+  grid.className = "rl-res-grid";
+  out.forEach(function (r, i) {
+    grid.appendChild(card(r, i));
+  });
+  box.appendChild(grid);
+
+  var foot = document.createElement("div");
+  foot.className = "rl-res-foot";
+  var okBtn = document.createElement("button");
+  okBtn.type = "button";
+  okBtn.className = "rl-btn-gold";
+  okBtn.textContent = "✦ Continuar";
+  okBtn.onclick = function () { ov.remove(); };
+  foot.appendChild(okBtn);
+  box.appendChild(foot);
+
+  ov.appendChild(box);
+  ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov);
 }
 
 function showSecretReveal(sc, dup, refund) {
@@ -354,15 +822,15 @@ function showSecretReveal(sc, dup, refund) {
     '<div class="sr-stage"><div class="sr-halo"></div><img src="' +
     sc.src +
     '" alt="' +
-    sc.name +
+    rlEsc(sc.name) +
     '"></div>' +
     '<h2 class="sr-name">' +
-    sc.name +
+    rlEsc(sc.name) +
     "</h2>" +
     '<p class="sr-sub">' +
-    sc.heroName +
+    rlEsc(sc.heroName) +
     " · " +
-    sc.title +
+    rlEsc(sc.title) +
     (dup ? " · Repetida (+" + (refund || 200) + " Fragmentos)" : " · Adicionada à coleção") +
     "</p>" +
     '<div class="sr-actions">' +
@@ -384,61 +852,87 @@ function showSecretReveal(sc, dup, refund) {
   };
 }
 
+function openShopForFragments() {
+  stopRlAmbLoop();
+  if (typeof openShopHub === "function") openShopHub();
+  else if (typeof home === "function") home();
+}
+
 function roulette(res) {
+  stopRlAmbLoop();
+  ensureSectorImages();
   if (Array.isArray(res)) rlLastRes = res;
   if (typeof setMusicTheme === "function") setMusicTheme("summon");
   var rates = getRates(pityRare);
   var remaining = Math.max(0, PITY_RARE_MAX - pityRare);
 
   M.innerHTML = "";
-  M.className = "rl-page";
+  M.className = "rl-page rl-v16";
   M.style.display = "flex";
+
+  // Fundo temático do Santuário de Cristal + partículas flutuantes
+  var bg = document.createElement("div");
+  bg.className = "rl-v16-bg";
+  var sparks = "";
+  for (var sp = 0; sp < 18; sp++) {
+    var lp = ((sp * 37 + 9) % 94) + 3;
+    var tp = ((sp * 49 + 11) % 88) + 6;
+    var dl = ((sp * 0.42) % 4.5).toFixed(2);
+    var dr = (3.6 + (sp % 5) * 0.8).toFixed(2);
+    var sz = sp % 3 === 0 ? 4.5 : 2.8;
+    sparks += '<i class="rl-spark" style="left:' + lp + '%;top:' + tp + '%;width:' + sz + 'px;height:' + sz + 'px;animation-delay:' + dl + 's;animation-duration:' + dr + 's"></i>';
+  }
+  bg.innerHTML = '<div class="rl-v16-vignette"></div>' + sparks;
+  M.appendChild(bg);
 
   var shell = document.createElement("div");
   shell.className = "rl-shell";
   M.appendChild(shell);
 
-  // Header
+  // Barra superior compacta + Faixa Ornamental "Roleta de Skins"
   var hdr = document.createElement("header");
-  hdr.className = "rl-head";
+  hdr.className = "rl-v16-head";
   hdr.innerHTML =
-    '<div><span class="rl-kicker">SANTUÁRIO DO DESTINO</span><h1>Roleta de Skins</h1></div>' +
-    '<div class="rl-bal">◆ <b>' +
-    cris +
-    "</b> Fragmentos</div>";
+    '<div class="rl-v16-nav-left">' +
+      '<button type="button" class="rl-v16-back" id="rl-btn-back" aria-label="Voltar">←</button>' +
+      '<div class="rl-v16-tabs">' +
+        '<button type="button" data-rt="wheel" class="rl-v16-tab' + (rlTab === "wheel" ? " active" : "") + '">Roleta</button>' +
+        '<button type="button" data-rt="secrets" class="rl-v16-tab' + (rlTab === "secrets" ? " active" : "") + '">Secretas</button>' +
+        '<button type="button" data-rt="history" class="rl-v16-tab' + (rlTab === "history" ? " active" : "") + '">Histórico (' + hist.length + ')</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="rl-v16-banner">' +
+      '<span class="rl-v16-banner-kicker">✦ SANTUÁRIO DO DESTINO ✦</span>' +
+      '<h1>Roleta de Skins</h1>' +
+      '<p>Gire a roleta e conquiste skins incríveis!</p>' +
+    '</div>' +
+    '<div class="rl-v16-head-bal" id="rl-top-frag">' +
+      '<span class="rl-gem-ico">◆</span><b>' + rlFmtNum(cris) + '</b>' +
+      '<button type="button" class="rl-plus-mini" id="rl-top-plus" title="Obter Fragmentos">+</button>' +
+    '</div>';
   shell.appendChild(hdr);
 
-  // Tabs
-  var tabs = document.createElement("nav");
-  tabs.className = "rl-tabs";
-  [
-    ["wheel", "Roleta"],
-    ["secrets", "Skins Secretas"],
-    ["history", "Histórico (" + hist.length + ")"],
-  ].forEach(function (tb) {
-    var b = document.createElement("button");
-    b.textContent = tb[1];
-    b.className = "rl-tab" + (rlTab === tb[0] ? " active" : "");
-    b.disabled = rlBusy;
-    b.onclick = function () {
-      rlTab = tb[0];
+  hdr.querySelector("#rl-btn-back").disabled = rlBusy;
+  hdr.querySelector("#rl-btn-back").onclick = function () {
+    stopRlAmbLoop();
+    home();
+  };
+  hdr.querySelector("#rl-top-plus").onclick = openShopForFragments;
+  hdr.querySelectorAll("[data-rt]").forEach(function (tb) {
+    tb.disabled = rlBusy;
+    tb.onclick = function () {
+      rlTab = tb.dataset.rt;
       roulette(rlLastRes);
     };
-    tabs.appendChild(b);
   });
-  var backBtn = document.createElement("button");
-  backBtn.textContent = "⬅ Voltar";
-  backBtn.className = "rl-tab rl-back";
-  backBtn.disabled = rlBusy;
-  backBtn.onclick = home;
-  tabs.appendChild(backBtn);
-  shell.appendChild(tabs);
 
   var body = document.createElement("div");
   body.className = "rl-body";
   shell.appendChild(body);
 
+  // Aba: Skins Secretas
   if (rlTab === "secrets") {
+    rlActiveCanvas = null;
     var sgrid = document.createElement("div");
     sgrid.className = "rl-secrets-grid";
     (typeof SECRET_SKIN_LIST !== "undefined" ? SECRET_SKIN_LIST : []).forEach(function (sc) {
@@ -451,7 +945,7 @@ function roulette(res) {
         '<div class="rl-sec-imgwrap"><img src="' +
         sc.src +
         '" alt="' +
-        sc.name +
+        rlEsc(sc.name) +
         '"></div>' +
         '<div class="rl-sec-meta">' +
         '<span class="rl-sec-tag">Secreta · ' +
@@ -459,14 +953,8 @@ function roulette(res) {
         "% · ID " +
         sc.id +
         "</span>" +
-        "<h3>" +
-        sc.name +
-        "</h3>" +
-        "<p>" +
-        sc.heroName +
-        " · " +
-        sc.title +
-        "</p></div>";
+        "<h3>" + rlEsc(sc.name) + "</h3>" +
+        "<p>" + rlEsc(sc.heroName) + " · " + rlEsc(sc.title) + "</p></div>";
       var btnWrap = document.createElement("div");
       btnWrap.className = "rl-sec-btns";
       var eqBtn = document.createElement("button");
@@ -494,7 +982,9 @@ function roulette(res) {
     return;
   }
 
+  // Aba: Histórico
   if (rlTab === "history") {
+    rlActiveCanvas = null;
     var hWrap = document.createElement("div");
     hWrap.className = "rl-history";
     if (!hist.length) {
@@ -511,97 +1001,167 @@ function roulette(res) {
     return;
   }
 
-  // Wheel main view
-  var layout = document.createElement("div");
-  layout.className = "rl-layout";
-  body.appendChild(layout);
+  // ===== TELA PRINCIPAL: ROLETA DE SKINS PREMIUM (3 ZONAS) =====
+  var stage = document.createElement("div");
+  stage.className = "rl-v16-stage";
+  body.appendChild(stage);
 
-  var left = document.createElement("section");
-  left.className = "rl-wheel-col";
+  // Zona Esquerda: Guardiã em destaque + botão Ver Histórico
+  var heroineCol = document.createElement("div");
+  heroineCol.className = "rl-v16-heroine";
+  heroineCol.innerHTML =
+    '<img class="rl-v16-hostess" src="art/v15/skins/skin_510.webp" alt="Soberana do Santuário">' +
+    '<button type="button" class="rl-v16-hist-btn" id="rl-open-hist">' +
+      '<span>🎁</span> Ver Histórico' +
+    '</button>';
+  stage.appendChild(heroineCol);
+  heroineCol.querySelector("#rl-open-hist").disabled = rlBusy;
+  heroineCol.querySelector("#rl-open-hist").onclick = function () {
+    rlTab = "history";
+    roulette(rlLastRes);
+  };
+
+  // Zona Central: Roleta Ornamental 5 Setores + Aura Giratória + Botões 1x / 5x / 10x
+  var centerCol = document.createElement("section");
+  centerCol.className = "rl-v16-center";
+
+  var wheelWrap = document.createElement("div");
+  wheelWrap.className = "rl-v16-wheel-wrap";
+  wheelWrap.innerHTML =
+    '<div class="rl-v16-aura"></div>' +
+    '<svg class="rl-v16-orbit-svg" viewBox="0 0 600 600" aria-hidden="true">' +
+      '<circle cx="300" cy="300" r="286" class="rl-orb-ring1" />' +
+      '<circle cx="300" cy="300" r="270" class="rl-orb-ring2" />' +
+      '<path d="M 300 14 A 286 286 0 0 1 586 300" class="rl-orb-arc" />' +
+      '<path d="M 300 586 A 286 286 0 0 1 14 300" class="rl-orb-arc rev" />' +
+    '</svg>';
+
   var cv = document.createElement("canvas");
-  cv.width = 300;
-  cv.height = 300;
-  cv.className = "rl-wheel";
-  left.appendChild(cv);
-  drawWheel(cv, rlAngle, -1);
+  cv.width = 560;
+  cv.height = 560;
+  cv.className = "rl-wheel rl-v16-canvas";
+  cv.id = "rl-wheel-canvas";
+  wheelWrap.appendChild(cv);
+  centerCol.appendChild(wheelWrap);
 
+  rlActiveCanvas = cv;
+  drawWheel(cv, rlAngle, -1, performance.now() / 1000, 0);
+
+  // Botões ornamentados de giro: 1x (100), 5x (450 · -10%), 10x (850 · -15%)
   var actions = document.createElement("div");
-  actions.className = "rl-actions";
+  actions.className = "rl-actions rl-v16-actions";
   [
-    ["1x · 100", 1, 100],
-    ["5x · 450", 5, 450],
-    ["10x · 850", 10, 850],
+    { label: "1x", n: 1, cost: 100, badge: "" },
+    { label: "5x", n: 5, cost: 450, badge: "-10%" },
+    { label: "10x", n: 10, cost: 850, badge: "-15%" },
   ].forEach(function (o) {
     var b = document.createElement("button");
-    b.textContent = o[0];
-    b.className = o[1] === 10 ? "rl-spin-gold" : "rl-spin";
-    b.disabled = rlBusy || cris < o[2];
+    b.type = "button";
+    b.dataset.spin = String(o.n);
+    b.className = "rl-v16-spin-btn" + (o.n === 10 ? " is-best" : "");
+    b.disabled = rlBusy || cris < o.cost;
+    b.innerHTML =
+      (o.badge ? '<span class="rl-disc-tag">' + o.badge + '</span>' : "") +
+      '<strong>' + o.label + '</strong>' +
+      '<span class="rl-cost"><i class="rl-gem-ico">◆</i> ' + o.cost + '</span>';
     b.onclick = function () {
-      spin(o[1], o[2], cv);
+      spin(o.n, o.cost, cv);
     };
     actions.appendChild(b);
   });
-  left.appendChild(actions);
-  layout.appendChild(left);
+  centerCol.appendChild(actions);
+  stage.appendChild(centerCol);
 
-  // Right column: Pity & Odds table (single source of truth getRates(pityRare))
-  var right = document.createElement("section");
-  right.className = "rl-info-col";
+  // Zona Direita: Fragmentos + Probabilidades Atuais + Garantia Raro+ + Obter Fragmentos
+  var right = document.createElement("aside");
+  right.className = "rl-info-col rl-v16-right";
 
-  var pityPct = Math.min(100, (pityRare / (PITY_RARE_MAX - 1)) * 100);
-  var pityBox = document.createElement("div");
-  pityBox.className = "rl-pity-box";
-  pityBox.innerHTML =
-    '<div class="rl-pity-row"><span>Garantia Raro+</span><b>' +
-    pityRare +
-    " / " +
-    PITY_RARE_MAX +
-    "</b></div>" +
-    '<div class="rl-pity-bar"><i style="width:' +
-    pityPct.toFixed(1) +
-    '%"></i></div>' +
-    '<p class="rl-pity-note">' +
-    (rates.guaranteed
-      ? "Próximo giro: Raro, Épico ou Lendário 100% garantido!"
-      : "Faltam " + remaining + " giro(s) para Raro+ garantido (chances sobem a cada falha).") +
-    "</p>" +
-    '<p class="rl-secret-note">Skin Secreta: taxa fixa independente de <b>' +
-    rates.secret.toFixed(1) +
-    "%</b> — não é garantida pelo pity Raro+.</p>";
-  right.appendChild(pityBox);
+  // 1. Card Seus Fragmentos
+  var fragCard = document.createElement("div");
+  fragCard.className = "rl-v16-card rl-v16-frag-card";
+  fragCard.innerHTML =
+    '<div class="rl-frag-crystal" aria-hidden="true">❖</div>' +
+    '<div class="rl-frag-meta">' +
+      '<span>Seus Fragmentos</span>' +
+      '<b id="rl-frag-val">' + rlFmtNum(cris) + '</b>' +
+    '</div>' +
+    '<button type="button" class="rl-frag-plus" id="rl-frag-add" title="Obter mais fragmentos">+</button>';
+  fragCard.querySelector("#rl-frag-add").onclick = openShopForFragments;
+  right.appendChild(fragCard);
 
+  // 2. Card Probabilidades Atuais (fonte única: getRates(pityRare))
   var odds = document.createElement("div");
-  odds.className = "rl-odds";
-  odds.innerHTML = "<h4>Probabilidades atuais (próximo giro)</h4>";
+  odds.className = "rl-v16-card rl-odds";
+  odds.innerHTML = "<h4>Probabilidades Atuais</h4>";
+  var displayLabels = ["Comum", "Raro", "Épico", "Lendário", "Secreto"];
   TIER.forEach(function (t, i) {
     var row = document.createElement("div");
     row.className = "rl-odd-row";
     row.innerHTML =
-      '<span><i style="background:' +
-      t[3] +
-      '"></i>' +
-      t[0] +
-      "</span><b>" +
-      rates.list[i].toFixed(1) +
-      "%</b>";
+      '<span><i class="rl-odd-gem" style="background:' + t[3] + ';box-shadow:0 0 8px ' + t[3] + '"></i>' +
+      displayLabels[i] + "</span><b>" +
+      rates.list[i].toFixed(1) + "%</b>";
     odds.appendChild(row);
   });
   right.appendChild(odds);
 
+  // 3. Card Garantia Raro+
+  var pityPct = Math.min(100, (pityRare / (PITY_RARE_MAX - 1)) * 100);
+  var pityBox = document.createElement("div");
+  pityBox.className = "rl-v16-card rl-pity-box";
+  pityBox.innerHTML =
+    '<div class="rl-pity-row"><span>★ Garantia Raro+</span><b>' +
+      pityRare + " / " + PITY_RARE_MAX +
+    "</b></div>" +
+    '<div class="rl-pity-bar"><i style="width:' + pityPct.toFixed(1) + '%"></i></div>' +
+    '<p class="rl-pity-note">' +
+      (rates.guaranteed
+        ? "Próximo giro: Raro, Épico ou Lendário 100% garantido!"
+        : "Faltam " + remaining + " giro(s) para Raro+ garantido (chances sobem a cada falha).") +
+    "</p>" +
+    '<p class="rl-secret-note">Skin Secreta: taxa fixa independente de <b>' +
+      rates.secret.toFixed(1) + "%</b>.</p>";
+  right.appendChild(pityBox);
+
+  // 4. Botão Obtenha mais Fragmentos
+  var getFragBtn = document.createElement("button");
+  getFragBtn.type = "button";
+  getFragBtn.className = "rl-v16-get-frag";
+  getFragBtn.innerHTML = '<span class="rl-gf-ico">❖</span><span>Obtenha mais<br><b>Fragmentos</b></span>';
+  getFragBtn.onclick = openShopForFragments;
+  right.appendChild(getFragBtn);
+
+  stage.appendChild(right);
+
+  // Faixa compacta de Último Resultado (visível após girar!)
   if (Array.isArray(rlLastRes) && rlLastRes.length) {
     var resWrap = document.createElement("div");
-    resWrap.className = "rl-results";
-    resWrap.innerHTML = "<h4>Último resultado</h4>";
+    resWrap.className = "rl-v16-last-res";
+    resWrap.innerHTML = "<h4>Último Resultado</h4>";
     var resGrid = document.createElement("div");
     resGrid.className = "rl-results-grid";
     rlLastRes.forEach(function (r, i) {
       resGrid.appendChild(card(r, i));
     });
     resWrap.appendChild(resGrid);
-    right.appendChild(resWrap);
+    body.appendChild(resWrap);
   }
 
-  layout.appendChild(right);
+  // Loop ambiente suave para o cristal central e reflexos (pausa se sair da tela!)
+  var startAmbient = function () {
+    var loop = function (now) {
+      if (rlTab !== "wheel" || !cv || (typeof document !== "undefined" && document.body && !document.body.contains(cv))) {
+        rlAmbRaf = null;
+        return;
+      }
+      if (!rlBusy) {
+        drawWheel(cv, rlAngle, -1, now / 1000, 0);
+      }
+      rlAmbRaf = requestAnimationFrame(loop);
+    };
+    rlAmbRaf = requestAnimationFrame(loop);
+  };
+  startAmbient();
 }
 
 function spin(n, cost, wheelCv) {
@@ -623,8 +1183,10 @@ function spin(n, cost, wheelCv) {
   if (!wheelCv) {
     rlLastRes = out;
     roulette(out);
-    if (secretHit && SECRET_SKINS[secretHit[1]]) {
+    if (secretHit && typeof SECRET_SKINS !== "undefined" && SECRET_SKINS[secretHit[1]]) {
       showSecretReveal(SECRET_SKINS[secretHit[1]], secretHit[2], secretHit[4]);
+    } else {
+      showSpinResultModal(out, n);
     }
     return;
   }
@@ -636,18 +1198,29 @@ function spin(n, cost, wheelCv) {
 
   var startA = rlAngle;
   var landingMod = targetAngleForTier(bestTier);
-  var fullTurns = 4 * Math.PI * 2;
+  var fullTurns = 5 * Math.PI * 2;
   var curMod = startA % (Math.PI * 2);
   var delta = fullTurns + (landingMod - curMod);
   while (delta < fullTurns) delta += Math.PI * 2;
-  var duration = 1250;
+  var duration = 1750;
   var t0 = performance.now();
+  var sectorStep = (Math.PI * 2) / WHEEL_SLOTS.length;
+  var lastTickIdx = Math.floor((startA + Math.PI / 2) / sectorStep);
 
   function tick(now) {
     var p = Math.min(1, (now - t0) / duration);
-    var ease = 1 - Math.pow(1 - p, 3);
+    // Ease-out quartic para desaceleração cinematográfica suave
+    var ease = 1 - Math.pow(1 - p, 4);
     rlAngle = startA + delta * ease;
-    drawWheel(wheelCv, rlAngle, p >= 0.92 ? bestTier : -1);
+    var curIdx = Math.floor((rlAngle + Math.PI / 2) / sectorStep);
+    var recoil = 0;
+    if (curIdx !== lastTickIdx) {
+      lastTickIdx = curIdx;
+      recoil = -0.22 * (1 - p * 0.5);
+    } else {
+      recoil = Math.sin(p * Math.PI * 16) * 0.03 * (1 - p);
+    }
+    drawWheel(wheelCv, rlAngle, p >= 0.88 ? bestTier : -1, now / 1000, recoil);
     if (p < 1) {
       requestAnimationFrame(tick);
       return;
@@ -655,8 +1228,10 @@ function spin(n, cost, wheelCv) {
     rlBusy = false;
     rlLastRes = out;
     roulette(out);
-    if (secretHit && SECRET_SKINS[secretHit[1]]) {
+    if (secretHit && typeof SECRET_SKINS !== "undefined" && SECRET_SKINS[secretHit[1]]) {
       showSecretReveal(SECRET_SKINS[secretHit[1]], secretHit[2], secretHit[4]);
+    } else {
+      showSpinResultModal(out, n);
     }
   }
   requestAnimationFrame(tick);
@@ -665,4 +1240,7 @@ function spin(n, cost, wheelCv) {
 window.getRates = getRates;
 window.rollSingle = rollSingle;
 window.showSecretReveal = showSecretReveal;
+window.showSpinResultModal = showSpinResultModal;
 window.persistRoulette = persistRoulette;
+window.drawWheel = drawWheel;
+window.WHEEL_SLOTS = WHEEL_SLOTS;

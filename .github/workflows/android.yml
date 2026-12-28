@@ -1,53 +1,71 @@
-name: Gerar APK - Guardioes do Cristal
+name: Build Android APK - Guardioes do Cristal V16
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
+      - master
 
 jobs:
-  build:
+  build-android:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar projeto
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configurar Java
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v4
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Instalar SDK necessário
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Instalar PNPM
-        run: npm install -g pnpm@10
-
-      - name: Instalar dependências
+      - name: Install dependencies
         working-directory: guardioes
-        run: npm install --include=dev
+        run: npm ci --no-audit --no-fund
 
-      - name: Sincronizar Capacitor
+      - name: Validate JavaScript
+        working-directory: guardioes
+        run: |
+          for f in www/js/*.js raid-server/*.js; do
+            if [ -f "$f" ]; then
+              node --check "$f"
+            fi
+          done
+
+      - name: Sync Capacitor
         working-directory: guardioes
         run: npx cap sync android
 
-      - name: Compilar APK
+      - name: Build APK
         working-directory: guardioes/android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Disponibilizar APK
+      - name: Verify APK
+        run: |
+          test -f guardioes/android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh guardioes/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Guardioes-do-Cristal-APK
+          name: GUARDIOES_DO_CRISTAL_V16_DEBUG_APK
           path: guardioes/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           retention-days: 14

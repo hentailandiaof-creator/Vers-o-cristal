@@ -97,6 +97,10 @@ function step(dt) {
         S.gold += gGain;
         S.F.push({ s: "+" + gGain + " ouro", x: h.x, y: h.y - 30, t: 1 });
         S.F.push({ r: 28, col: "#ffd96b", x: h.x, y: h.y + 4, t: 0.4, dur: 0.4 });
+        if (window.BattleVFX3D) {
+          window.BattleVFX3D.spawnMagicCircle(h.x, h.y + 8, 36, "#ffd96b", 0.55);
+          window.BattleVFX3D.spawnImpact(h.x, h.y - 6, h.k, "#ffd96b", 18, false);
+        }
         burst(h.x, h.y - 6, "#ffe066", 6);
         S._uiDirty = true;
       }
@@ -111,6 +115,9 @@ function step(dt) {
         var auraHeal = typeof getHeroEvoLevel === "function" && getHeroEvoLevel(h.k) >= 1 ? 1 : 0;
         if (auraHeal && S.hp < 20) S.hp = Math.min(20, S.hp + auraHeal);
         S.F.push({ r: a.r * 0.72, col: "#d69cff", x: h.x, y: h.y + 8, t: 0.55, dur: 0.55 });
+        if (window.BattleVFX3D) {
+          window.BattleVFX3D.spawnMagicCircle(h.x, h.y + 8, Math.min(82, a.r * 0.65), "#e6b8ff", 0.72);
+        }
         burst(h.x, h.y, "#f0c8ff", 8);
       }
       continue;
@@ -129,8 +136,10 @@ function step(dt) {
     h.ty = e.y;
 
     // Bônus crítico racial
+    var _wasCrit = false;
     if (stats && stats.crit && Math.random() < stats.crit) {
       d *= 1.8;
+      _wasCrit = true;
       S.F.push({ s: "CRÍT!", x: e.x, y: e.y - 30, t: 0.6, big: 1 });
       if (typeof playUiSfx === "function") playUiSfx("crit");
     }
@@ -175,7 +184,23 @@ function step(dt) {
     S.F.push({ r: a.sp ? (a.sp + (stats ? stats.spAdd : 0)) * 0.65 : 22, col: (skInfo && skInfo.accent) || a.col, x: e.x, y: e.y, t: 0.28, dur: 0.28 });
     burst(e.x, e.y, (skInfo && skInfo.accent) || a.col, a.ty == 2 ? 16 : 7);
 
+    var fxCol = (skInfo && skInfo.accent) || a.col;
     var splashR = a.sp ? a.sp + (stats ? stats.spAdd : 0) : 0;
+    if (window.BattleVFX3D) {
+      var hLow = (a.n || "").toLowerCase();
+      if (a.ty === 0) {
+        window.BattleVFX3D.spawnSlash(e.x, e.y, angAtk, h.k, fxCol);
+      } else if (hLow === "tempesta" || hLow === "aurora") {
+        window.BattleVFX3D.spawnLightning(h.x, h.y - 16, e.x, e.y - 6, fxCol);
+      } else {
+        window.BattleVFX3D.spawnProjectile(h.x, h.y, e.x, e.y, h.k, fxCol);
+      }
+      if (splashR) {
+        window.BattleVFX3D.spawnExplosion(e.x, e.y, Math.min(68, splashR * 0.68), h.k, fxCol);
+      } else if (_wasCrit || (h.n % 2 === 1)) {
+        window.BattleVFX3D.spawnImpact(e.x, e.y, h.k, fxCol, _wasCrit ? 30 : 18, _wasCrit);
+      }
+    }
     var canShake = cfg.shake !== 0;
     if (splashR) {
       fx(e.x, e.y, splashR, a.col);
@@ -279,6 +304,22 @@ function step(dt) {
     born = [];
   var survivors = S.E.filter(function (e) {
     if (e.hp <= 0) {
+      S.dyingE = S.dyingE || [];
+      if (S.dyingE.length < 28) {
+        S.dyingE.push({
+          x: e.x,
+          y: e.y,
+          k: e.k || 0,
+          boss: e.boss || 0,
+          dir: Math.random() < 0.5 ? -1 : 1,
+          dur: e.boss ? 0.95 : 0.42,
+          t: e.boss ? 0.95 : 0.42,
+        });
+      }
+      if (window.BattleVFX3D) {
+        if (e.boss) window.BattleVFX3D.spawnExplosion(e.x, e.y, 82, 2, "#ffd96b");
+        else window.BattleVFX3D.spawnImpact(e.x, e.y, 0, e.gild ? "#ffd96b" : "#c794ff", 24, !!e.gild);
+      }
       if (e.boss) {
         S.F.push({ fallen: e.boss, x: e.x, y: e.y, t: 1.1 });
         fanfare(3);

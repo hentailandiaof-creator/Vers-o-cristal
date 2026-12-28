@@ -3,20 +3,20 @@
 var ART = {
   0: "art/ren_c1_0.webp",
   1: "art/lia_c1_0.webp",
-  2: "art/pira_c2_0.webp",
+  2: "art/processed/pira_c2_0_transparent.webp",
   3: "art/yuki_c1_0.webp",
   4: "art/hana_c1_0.webp",
   5: "art/aoi_c1_0.webp",
-  8: "art/rin_c1_0.webp",
-  9: "art/noa_c2_0.webp",
+  8: "art/processed/rin_c1_0_transparent.webp",
+  9: "art/processed/noa_c2_0_transparent.webp",
   35: "art/draka_c1_0.webp",
   37: "art/orvelia_c1_0.webp",
-  40: "art/racial_seraphine_40.webp",
-  41: "art/racial_ignis_41.webp",
-  42: "art/racial_carmilla_42.webp",
-  43: "art/racial_mizuki_43.webp",
-  44: "art/racial_malakor_44.webp",
-  45: "art/racial_tempesta_45.webp",
+  40: "art/v15/idle/hero_40.webp",
+  41: "art/v15/idle/hero_41.webp",
+  42: "art/v15/idle/hero_42.webp",
+  43: "art/v15/idle/hero_43.webp",
+  44: "art/v15/idle/hero_44.webp",
+  45: "art/v15/idle/hero_45.webp",
   52: "art/div_aurelia_52.webp",
   53: "art/div_vaelor_53.webp",
   54: "art/div_chronia_54.webp",
@@ -45,12 +45,12 @@ var PORTRAIT_ART = {
   9: "art/processed/noa_c2_0_port512.webp",
   35: "art/processed/draka_c1_0_port512.webp",
   37: "art/processed/orvelia_c1_0_port512.webp",
-  40: "art/processed/racial_seraphine_40_port512.webp",
-  41: "art/processed/racial_ignis_41_port512.webp",
-  42: "art/processed/racial_carmilla_42_port512.webp",
-  43: "art/processed/racial_mizuki_43_port512.webp",
-  44: "art/processed/racial_malakor_44_port512.webp",
-  45: "art/processed/racial_tempesta_45_port512.webp",
+  40: "art/v15/portraits/hero_40_port.webp",
+  41: "art/v15/portraits/hero_41_port.webp",
+  42: "art/v15/portraits/hero_42_port.webp",
+  43: "art/v15/portraits/hero_43_port.webp",
+  44: "art/v15/portraits/hero_44_port.webp",
+  45: "art/v15/portraits/hero_45_port.webp",
   52: "art/processed/div_aurelia_52_port512.webp",
   53: "art/processed/div_vaelor_53_port512.webp",
   54: "art/processed/div_chronia_54_port512.webp",
@@ -369,21 +369,55 @@ function ensureSkinImg(skinId) {
   return SECRET_IMG[skinId];
 }
 
-function initMiniatures() {
+function getV15AttackSheetSrc(heroId) {
+  if (typeof V15_ATTACK_SHEETS === "undefined" || !V15_ATTACK_SHEETS) return "";
+  var entry = V15_ATTACK_SHEETS[heroId];
+  if (!entry) return "";
+  if (typeof entry === "string") return entry;
+  return entry.src || entry.url || "";
+}
+
+function ensureHeroArtImg(k) {
+  if (typeof Image === "undefined") return null;
+  var src = (typeof TRANSPARENT_REF_ART !== "undefined" && TRANSPARENT_REF_ART[k]) || ART[k];
+  if (!src) return null;
+  var cur = ART_IMG[k];
+  if (cur && cur.dataset && cur.dataset.v15Src === src) return cur;
+  if (cur && cur._v15Src === src) return cur;
+  var img = new Image();
+  img.decoding = "async";
+  img._v15Src = src;
+  img.onload = function () {
+    ART_SPR[k] = makeCustomSpr(img, k, 0);
+    clearHeroSprCache(k);
+    if (typeof S !== "undefined" && S) S._uiDirty = true;
+    refreshBattleBar();
+  };
+  img.onerror = function () {
+    if (ART[k] && src !== ART[k]) {
+      var fb = new Image();
+      fb.decoding = "async";
+      fb._v15Src = ART[k];
+      fb.onload = function () {
+        ART_SPR[k] = makeCustomSpr(fb, k, 0);
+        clearHeroSprCache(k);
+        if (typeof S !== "undefined" && S) S._uiDirty = true;
+        refreshBattleBar();
+      };
+      fb.src = ART[k];
+      ART_IMG[k] = fb;
+    }
+  };
+  img.src = src;
+  ART_IMG[k] = img;
+  if (typeof TRANSPARENT_REF_ART !== "undefined" && TRANSPARENT_REF_ART[k]) {
+    TRANS_IMG[k] = img;
+  }
+  return img;
+}
+
+function preloadEquippedAndDriveSkins() {
   if (typeof Image === "undefined") return;
-  Object.keys(ART).forEach(function (key) {
-    var k = +key;
-    var img = new Image();
-    img.decoding = "async";
-    img.onload = function () {
-      ART_SPR[k] = makeCustomSpr(img, k, 0);
-      clearHeroSprCache(k);
-      refreshBattleBar();
-    };
-    img.src = TRANSPARENT_REF_ART[k] || ART[k];
-    ART_IMG[k] = img;
-    if (TRANSPARENT_REF_ART[k]) TRANS_IMG[k] = img;
-  });
   if (typeof eqs !== "undefined" && eqs) {
     Object.keys(eqs).forEach(function (hk) {
       var sid = eqs[hk];
@@ -392,12 +426,25 @@ function initMiniatures() {
   }
 }
 
+function reloadMiniatures() {
+  if (typeof Image === "undefined") return;
+  Object.keys(ART).forEach(function (key) {
+    ensureHeroArtImg(+key);
+  });
+  preloadEquippedAndDriveSkins();
+  if (typeof preloadAllAssignedSheets === "function") preloadAllAssignedSheets();
+}
+
+function initMiniatures() {
+  reloadMiniatures();
+}
+
 function secretSpr(skinId) {
   var sc = customSkinInfo(skinId);
   if (!sc) return null;
   var img = ensureSkinImg(skinId);
   if (!img || !img.complete || !img.naturalWidth) return null;
-  if (!SECRET_SPR[skinId]) {
+  if (!SECRET_SPR[skinId] || SECRET_SPR[skinId].b !== img) {
     SECRET_SPR[skinId] = makeCustomSpr(img, sc.heroId, skinId);
   }
   return SECRET_SPR[skinId];
@@ -405,16 +452,28 @@ function secretSpr(skinId) {
 
 function customSpr(k, skinId) {
   var sc = skinId ? customSkinInfo(skinId) : null;
-  if (sc && sc.heroId === k) {
+  if (sc && Number(sc.heroId) === Number(k)) {
     var ss = secretSpr(skinId);
     if (ss) return ss;
   }
-  var img = ART_IMG[k];
+  var img = ART_IMG[k] || ensureHeroArtImg(k);
+  var desired = (typeof TRANSPARENT_REF_ART !== "undefined" && TRANSPARENT_REF_ART[k]) || ART[k];
+  if (desired && (!img || (img._v15Src && img._v15Src !== desired))) {
+    img = ensureHeroArtImg(k);
+  }
   if (!img || !img.complete || !img.naturalWidth) return null;
-  if (!ART_SPR[k]) {
+  if (!ART_SPR[k] || ART_SPR[k].b !== img) {
     ART_SPR[k] = makeCustomSpr(img, k, 0);
   }
   return ART_SPR[k];
+}
+
+if (typeof window !== "undefined") {
+  window.getV15AttackSheetSrc = getV15AttackSheetSrc;
+  window.ensureHeroArtImg = ensureHeroArtImg;
+  window.ensureSkinArtImg = ensureSkinImg;
+  window.reloadMiniatures = reloadMiniatures;
+  window.preloadEquippedAndDriveSkins = preloadEquippedAndDriveSkins;
 }
 
 initMiniatures();

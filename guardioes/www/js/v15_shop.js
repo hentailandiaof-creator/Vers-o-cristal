@@ -415,6 +415,7 @@ var _v15ShopOwnedOnly = false;
 var _v15ShopHeroFilter = -1;
 
 function openShopHub(presetHeroId) {
+  if (typeof setMusicTheme === "function") setMusicTheme("shop");
   if (typeof presetHeroId === "number" && presetHeroId >= 0) _v15ShopHeroFilter = presetHeroId;
   if (typeof setScreenClass === "function") setScreenClass("v15-screen v15-shop-screen");
   else { M.className = "v15-screen v15-shop-screen"; M.style.display = "block"; M.innerHTML = ""; }
