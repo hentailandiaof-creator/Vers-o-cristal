@@ -202,6 +202,60 @@ var MAPS = [
     [600, 380],
     [750, 200],
   ],
+  [
+    [-20, 225],
+    [180, 225],
+    [280, 110],
+    [480, 110],
+    [580, 340],
+    [750, 340],
+  ],
+  // 11: Ponte das Raízes Antigas
+  [
+    [-20, 120],
+    [190, 120],
+    [190, 360],
+    [380, 360],
+    [380, 80],
+    [590, 80],
+    [590, 300],
+    [750, 300],
+  ],
+  // 12: Cidadela do Gelo Partido
+  [
+    [-20, 360],
+    [140, 360],
+    [140, 90],
+    [360, 90],
+    [360, 260],
+    [540, 260],
+    [540, 100],
+    [670, 100],
+    [670, 360],
+    [750, 360],
+  ],
+  // 13: Fornalha do Primeiro Dragão
+  [
+    [-20, 85],
+    [260, 85],
+    [260, 210],
+    [100, 210],
+    [100, 370],
+    [480, 370],
+    [480, 140],
+    [680, 140],
+    [680, 340],
+    [750, 340],
+  ],
+  // 14: Fenda da Coroa Quebrada
+  [
+    [-20, 240],
+    [150, 90],
+    [320, 380],
+    [470, 100],
+    [600, 340],
+    [750, 220],
+  ],
 ];
 var NM = [
     "Bosque",
@@ -214,6 +268,11 @@ var NM = [
     "Pântano venenoso",
     "Ruínas antigas",
     "Reino das nuvens",
+    "Santuário Sagrado",
+    "Ponte das Raízes Antigas",
+    "Cidadela do Gelo Partido",
+    "Fornalha do Primeiro Dragão",
+    "Fenda da Coroa Quebrada",
   ],
   TH = [
     "",
@@ -226,6 +285,11 @@ var NM = [
     "#4a7a10bb",
     "#b09060bb",
     "#80c0ffbb",
+    "#9b5effaa",
+    "#1f7d4aaa",
+    "#3878c8bb",
+    "#d93818bb",
+    "#7c24b8cc",
   ];
 function save() {
   localStorage.setItem("bag", JSON.stringify(bag));

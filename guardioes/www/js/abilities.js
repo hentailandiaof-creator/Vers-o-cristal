@@ -1,5 +1,5 @@
 function hit(e, d) {
-  if (e.shield) return;
+  if (!e || e.shield || !Number.isFinite(d)) return;
   d =
     Math.max(
       1,
@@ -12,8 +12,9 @@ function hit(e, d) {
             : ADV[e.el] == cur % 5
               ? 0.7
               : 1) -
-        e.arm,
+        (Number.isFinite(e.arm) ? e.arm : 0),
     ) * (e.weak > 0 ? 1.3 : 1);
+  if (!Number.isFinite(d)) return;
   e.owner = cur;
   e.hp -= d;
   S.F.push({
@@ -93,70 +94,45 @@ function special(h) {
   if (h.k === 39) S.frost = 9;
   cur = h.k;
   hsfx(h.k, 1);
-  if (cfg.voz !== 0 && !mute && window.A)
-    A.say(
-      [
+  if (cfg.voz !== 0 && !mute && window.A) {
+    try {
+      A.say(
         [
-          "Sem piedade!",
-          "Sinta a lâmina!",
-          "Abram caminho!",
-          "Rápida demais pra você!",
-          "Daqui ninguém passa!",
-        ],
-        [
-          "Na mira!",
-          "Um disparo, uma queda!",
-          "Não vai escapar!",
-          "Peguei você!",
-          "Chuva de disparos!",
-        ],
-        [
-          "Queimem!",
-          "Que o céu desabe!",
-          "Poder total!",
-          "Sumam daqui!",
-          "Explosão arcana!",
-        ],
-        [
-          "Congelem!",
-          "Devagarinho aí!",
-          "O tempo é meu!",
-          "Nem um passo!",
-          "Inverno chegou!",
-        ],
-        [
-          "Força, meninas!",
-          "Estou com vocês!",
-          "Luz, nos proteja!",
-          "Levantem-se!",
-          "Juntas vencemos!",
-        ],
-        [
-          "Hora de lucrar!",
-          "Ouro caindo!",
-          "Essa é por minha conta!",
-          "Cofre cheio!",
-          "Ka-ching!",
-        ],
-        [
-          "Venham, amigos!",
-          "Ao ataque, tropa!",
-          "Levantem!",
-          "Minha horda!",
-          "Cerquem todos!",
-        ],
-      ][a.ty][Math.floor(Math.random() * 5)],
-      0.75 + (h.k % 9) * 0.08 + Math.random() * 0.15,
-      cfg.sv == null ? 1 : cfg.sv,
-    );
-  S.F.push({
-    fx: { 2: 2, 3: 3, 9: 7, 1: 8, 18: 9, 16: 10, 17: 11 }[h.k] || 100 + h.k,
-    x: h.x,
-    y: h.y,
-    c: a.col,
-    t: { 2: 1, 3: 1, 9: 1, 1: 1, 18: 1, 16: 1, 17: 1 }[h.k] ? 2.4 : 2,
-  });
-  S.shake = 0.4;
+          ["Sem piedade!", "Sinta a lâmina!", "Abram caminho!", "Rápida demais pra você!", "Daqui ninguém passa!"],
+          ["Na mira!", "Um disparo, uma queda!", "Não vai escapar!", "Peguei você!", "Chuva de disparos!"],
+          ["Queimem!", "Que o céu desabe!", "Poder total!", "Sumam daqui!", "Explosão arcana!"],
+          ["Congelem!", "Devagarinho aí!", "O tempo é meu!", "Nem um passo!", "Inverno chegou!"],
+          ["Força, meninas!", "Estou com vocês!", "Luz, nos proteja!", "Levantem-se!", "Juntas vencemos!"],
+          ["Hora de lucrar!", "Ouro caindo!", "Essa é por minha conta!", "Cofre cheio!", "Ka-ching!"],
+          ["Venham, amigos!", "Ao ataque, tropa!", "Levantem!", "Minha horda!", "Cerquem todos!"],
+        ][a.ty][Math.floor(Math.random() * 5)],
+        0.75 + (h.k % 9) * 0.08 + Math.random() * 0.15,
+        cfg.sv == null ? 1 : cfg.sv,
+      );
+    } catch (_) {}
+  }
+  var activeUltFx = S.F.filter(function (o) { return o.fx != null && o.fx >= 100; }).length;
+  if (activeUltFx < 2) {
+    S.F.push({
+      fx: { 2: 2, 3: 3, 9: 7, 1: 8, 18: 9, 16: 10, 17: 11 }[h.k] || 100 + h.k,
+      x: h.x,
+      y: h.y,
+      c: a.col || "#9a5cff",
+      ty: a.ty,
+      el: h.k % 5,
+      dur: { 2: 1, 3: 1, 9: 1, 1: 1, 18: 1, 16: 1, 17: 1 }[h.k] ? 1.8 : 1.45,
+      t: { 2: 1, 3: 1, 9: 1, 1: 1, 18: 1, 16: 1, 17: 1 }[h.k] ? 1.8 : 1.45,
+    });
+  }
+  S.shake = cfg.shake === 0 ? 0 : Math.min(0.28, (S.shake || 0) + 0.18);
+  S.ultBanner = {
+    heroId: h.k,
+    hero: a.n,
+    name: a.s || a.ultName || "Especial",
+    col: a.col || "#9a5cff",
+    t: 0.75,
+    dur: 0.75,
+  };
   p *= (1 + 0.08 * ((meta[h.k] || 1) - 1)) * (h.fu || 1);
   if (a.ty == 6) {
     for (var n = 0; n < 8; n++) minion(h, p, n * 16);
@@ -187,119 +163,194 @@ function special(h) {
       );
   }
   h.sc = talents[h.k] === 2 ? 16 : 20;
-  burst(h.x, h.y, a.col, 30);
-  S.E.forEach(function (e) {
-    burst(e.x, e.y, a.col, 8);
+  burst(h.x, h.y, a.col, 18);
+  S.E.slice(0, 12).forEach(function (e) {
+    burst(e.x, e.y, a.col, 4);
   });
-  fx(h.x, h.y, a.ty == 2 || a.ty == 3 ? 600 : a.r, a.col);
-  S.F.push({ x: h.x, y: h.y - 40, s: a.s + "!", t: 1.2 });
-  ui();
+  fx(h.x, h.y, a.ty == 2 || a.ty == 3 ? 380 : a.r, a.col);
+  S.F.push({ x: h.x, y: h.y - 40, s: (a.s || "Especial") + "!", t: 1.05 });
+  S._uiDirty = true;
 }
 var NMS =
-  "Lâmina Rubra|Chuva de Flechas|Chuva de Meteoros|Nevasca Real|Hino da Aurora|Dragão de Aço|Bombardeio|Dança dos Leques|Grimório Sombrio|Chuva de Espadas|Lobos Espectrais|Flecha Maldita|Ciclone|Marcha dos Golens|Correntes Loucas|Frascos Voláteis|Tempestade de Raios|Pilares Sagrados|Buraco Negro|Constelação|Cofre Celeste|Mil Adagas|Engenhocas|Véu Violeta|Cura Milagrosa|Trança Solar|Supernova|Zero Absoluto|Raízes Antigas|Leque Lunar|Enxame Feérico|Beijo do Abismo|Ossada Infernal|Eco Infinito|Reflexo Perfeito|Sopro do Dragão".split(
+  "Lâmina Rubra|Chuva de Flechas|Chuva de Meteoros|Nevasca Real|Hino da Aurora|Dragão de Aço|Bombardeio|Dança dos Leques|Grimório Sombrio|Chuva de Espadas|Lobos Espectrais|Flecha Maldita|Ciclone|Marcha dos Golens|Correntes Loucas|Frascos Voláteis|Tempestade de Raios|Pilares Sagrados|Buraco Negro|Constelação|Cofre Celeste|Mil Adagas|Engenhocas|Véu Violeta|Cura Milagrosa|Trança Solar|Supernova|Zero Absoluto|Raízes Antigas|Leque Lunar|Enxame Feérico|Beijo do Abismo|Ossada Infernal|Eco Infinito|Reflexo Perfeito|Sopro do Dragão|Égide de Cristal|Lâmina do Eclipse|Manto Lunar|Maré do Abismo".split(
     "|",
   );
 H.forEach(function (a, k) {
-  a.s = NMS[k];
+  if (NMS[k]) a.s = NMS[k];
 });
-function proc(f) {
-  var n = f.fx - 100,
-    t = 2 - f.t,
-    sh = n % 12,
-    pt = n % 7,
-    c = f.c,
-    i,
-    N = [18, 34, 56][quality()];
-  g.fillStyle = "rgba(15,0,35,.25)";
-  g.fillRect(0, 0, 800, 450);
-  g.shadowBlur = 12;
-  g.shadowColor = c;
-  for (i = 0; i < N; i++) {
-    var x,
-      y,
-      q = (i * 6.283) / N,
-      r;
-    if (pt == 0) {
-      x = ((i * 173) % 780) + 10;
-      y = ((t * 430 + i * 61) % 520) - 40;
-    } else if (pt == 1) {
-      q = i * 0.45 + t * 4;
-      r = (i * 7 + t * 130) % 390;
-      x = f.x + Math.cos(q) * r;
-      y = f.y + Math.sin(q) * r * 0.7;
-    } else if (pt == 2) {
-      x = t * 620 - (i % 9) * 26;
-      y = ((i * 47) % 420) + 20 + Math.sin(t * 7 + i) * 22;
-    } else if (pt == 3) {
-      r = t * 260 + (i % 4) * 42 - 90;
-      if (r < 0) continue;
-      x = f.x + Math.cos(q * 3) * r;
-      y = f.y + Math.sin(q * 3) * r * 0.7;
-    } else if (pt == 4) {
-      q = (i % 4) * 1.571 + 0.785;
-      r = (i * 13 + t * 380) % 460;
-      x = f.x + Math.cos(q) * r;
-      y = f.y + Math.sin(q) * r * 0.6;
-    } else if (pt == 5) {
-      var e = S.E[i % (S.E.length || 1)] || {
-        x: 100 + ((i * 83) % 600),
-        y: 80 + ((i * 59) % 300),
-      };
-      r = Math.max(0, 1 - (t * 1.4 - (i % 5) * 0.12)) * 210;
-      x = e.x + Math.cos(q * 5) * r;
-      y = e.y + Math.sin(q * 5) * r;
-    } else {
-      q += t * 3 * (i % 2 ? 1 : -1);
-      r = (i % 2 ? 90 : 170) + Math.sin(t * 5) * 35;
-      x = f.x + Math.cos(q) * r;
-      y = f.y + Math.sin(q) * r * 0.6;
-    }
-    var z = t * 8 + i,
-      co = Math.cos(z),
-      si = Math.sin(z);
-    if (sh == 0) {
-      line(x, y - 20, x, y + 12, "#fff", 5);
-      line(x - 8, y + 2, x + 8, y + 2, c, 4);
-    } else if (sh == 1) {
-      line(x - co * 14, y - si * 14, x + co * 14, y + si * 14, c, 3);
-      circ(x + co * 14, y + si * 14, 3, "#fff");
-    } else if (sh == 2) {
-      circ(x, y, 9, c);
-      circ(x - 3, y - 3, 3, "#fff");
-    } else if (sh == 3) ribbon(x, y, z, c);
-    else if (sh == 4) {
-      line(x, y - 18, x + 8, y, c, 5);
-      line(x + 8, y, x - 6, y + 4, "#fff", 4);
-      line(x - 6, y + 4, x + 3, y + 18, c, 4);
-    } else if (sh == 5) {
-      g.fillStyle = c;
-      g.beginPath();
-      g.ellipse(x, y, 10, 4, z, 0, 7);
-      g.fill();
-    } else if (sh == 6) {
-      circ(x, y, 8, "#eee");
-      g.fillStyle = "#201030";
-      g.fillRect(x - 5, y - 2, 3, 4);
-      g.fillRect(x + 2, y - 2, 3, 4);
-    } else if (sh == 7) text("★", x, y, 20, i % 2 ? c : "#ffe66b");
-    else if (sh == 8) {
-      g.strokeStyle = c;
-      g.lineWidth = 3;
-      g.beginPath();
-      g.arc(x, y, 5 + (i % 4) * 3, 0, 7);
-      g.stroke();
-    } else if (sh == 9) {
-      circ(x, y, 9, "#ff6a20");
-      circ(x + co * 3, y - 7, 5, "#ffa030");
-      circ(x, y + 2, 5, "#ffe66b");
-    } else if (sh == 10) {
-      g.strokeStyle = c;
-      g.lineWidth = 5;
-      g.beginPath();
-      g.arc(x, y, 13, z, z + 2.4);
-      g.stroke();
-    } else text("✚", x, y, 17, i % 2 ? c : "#fff");
+// Anime-grade ultimate choreography (ZERO shadowed Unicode fillText stalls — pure fast vector geometry!)
+function drawSigilRing(cx, cy, rx, ry, rot, col, sides) {
+  g.save();
+  g.translate(cx, cy);
+  g.scale(1, ry / Math.max(1, rx));
+  g.rotate(rot);
+  g.strokeStyle = col;
+  g.lineWidth = 2.4;
+  g.beginPath();
+  g.arc(0, 0, rx, 0, Math.PI * 2);
+  g.stroke();
+  g.beginPath();
+  for (var i = 0; i <= sides; i++) {
+    var a = (i / sides) * Math.PI * 2;
+    var px = Math.cos(a) * rx * 0.86, py = Math.sin(a) * rx * 0.86;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
   }
+  g.stroke();
+  g.beginPath();
+  g.arc(0, 0, rx * 0.56, 0, Math.PI * 2);
+  g.stroke();
+  g.restore();
+}
+function drawStar4(x, y, r, col) {
+  g.fillStyle = col;
+  g.beginPath();
+  g.moveTo(x, y - r); g.lineTo(x + r * 0.28, y - r * 0.28);
+  g.lineTo(x + r, y); g.lineTo(x + r * 0.28, y + r * 0.28);
+  g.lineTo(x, y + r); g.lineTo(x - r * 0.28, y + r * 0.28);
+  g.lineTo(x - r, y); g.lineTo(x - r * 0.28, y - r * 0.28);
+  g.closePath();
+  g.fill();
+}
+function proc(f) {
+  var n = f.fx - 100;
+  var dur = f.dur || 1.45;
+  var p = Math.max(0, Math.min(1, 1 - f.t / dur));
+  var c = f.c || "#9a5cff";
+  var hero = typeof H !== "undefined" ? H[n] : null;
+  var ty = f.ty != null ? f.ty : (hero ? hero.ty : 0);
+  var qLv = typeof quality === "function" ? quality() : 2;
+  var count = [10, 16, 24, 30][Math.min(3, Math.max(0, qLv))];
+  var env = p < 0.16 ? p / 0.16 : p > 0.78 ? (1 - p) / 0.22 : 1;
+
+  g.save();
+  // Explicitly disable expensive Canvas shadowBlur inside particle loops (fixes Android WebView freeze!)
+  g.shadowBlur = 0;
+
+  // Dramatic soft anime backdrop tint
+  g.globalAlpha = 0.26 * env;
+  g.fillStyle = ty === 4 ? "#1d1038" : ty === 5 ? "#2e1e06" : ty === 3 ? "#0c223c" : "#120622";
+  g.fillRect(0, 0, 800, 450);
+
+  // Phase 1: Anticipation glowing rune circle & light pillar centered on caster
+  g.globalAlpha = Math.max(0, env * 0.9);
+  var sides = 3 + (n % 5);
+  var ringR = 34 + p * (ty === 4 ? 128 : 96);
+  drawSigilRing(f.x, f.y + 18, ringR, ringR * 0.38, p * 2.6, c, sides);
+  drawSigilRing(f.x, f.y + 18, ringR * 0.72, ringR * 0.28, -p * 3.2, "#fff5cc", sides);
+
+  var beamW = (26 + Math.sin(p * Math.PI) * 34) * (hero && hero.divine ? 1.4 : 1);
+  var bgGrad = g.createLinearGradient(f.x - beamW, 0, f.x + beamW, 0);
+  bgGrad.addColorStop(0, "rgba(255,255,255,0)");
+  bgGrad.addColorStop(0.5, c);
+  bgGrad.addColorStop(1, "rgba(255,255,255,0)");
+  g.globalAlpha = Math.sin(p * Math.PI) * 0.55;
+  g.fillStyle = bgGrad;
+  g.fillRect(f.x - beamW, 0, beamW * 2, f.y + 28);
+
+  // Phase 2: Class-specific anime impact choreography
+  g.globalAlpha = env;
+  if (ty === 4) {
+    // Support: radiant sanctuary cross-waves + rising healing lotus petals + protective golden dome
+    var domeR = 30 + p * 175;
+    g.strokeStyle = "#fff5c8";
+    g.lineWidth = 3.2 * (1 - p * 0.5);
+    g.beginPath();
+    g.ellipse(f.x, f.y + 12, domeR, domeR * 0.42, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = c;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(f.x, f.y + 6, domeR * 0.62, Math.PI, Math.PI * 2);
+    g.stroke();
+    for (var i = 0; i < count; i++) {
+      var ang = (i / count) * Math.PI * 2 + p * 2.2;
+      var rr = 28 + ((i * 23 + p * 140) % 150);
+      var px = f.x + Math.cos(ang) * rr;
+      var py = f.y - p * 95 + Math.sin(ang) * rr * 0.36;
+      drawStar4(px, py, 5 + (i % 3) * 2.5, i % 2 ? "#fff6c2" : c);
+    }
+    // Gentle ally blessing rings without allocating any timers or loops on S.E
+    if (S && S.T) {
+      for (var ti = 0; ti < Math.min(8, S.T.length); ti++) {
+        var al = S.T[ti];
+        if (!al) continue;
+        g.strokeStyle = "#ffe98c";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.ellipse(al.x, al.y + 20, 18 + p * 22, 7 + p * 9, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+  } else if (ty === 5) {
+    // Economy: golden coin arcs & radiant treasure crest
+    for (var i = 0; i < count; i++) {
+      var ang = (i / count) * Math.PI * 2;
+      var rr = 20 + p * (70 + (i % 4) * 24);
+      var gx = f.x + Math.cos(ang) * rr;
+      var gy = f.y - Math.sin(p * Math.PI) * (50 + (i % 5) * 18) + Math.sin(ang) * rr * 0.28;
+      g.fillStyle = "#ffd95c";
+      g.beginPath();
+      g.ellipse(gx, gy, 5.5, 6.5, p * 6 + i, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = "#fff8d6";
+      g.lineWidth = 1.4;
+      g.stroke();
+    }
+  } else if (ty === 0) {
+    // Melee / Warrior: dramatic crescent blade slashes radiating outward
+    for (var s = 0; s < 3; s++) {
+      var sp = Math.max(0, Math.min(1, p * 1.4 - s * 0.18));
+      if (sp <= 0 || sp >= 1) continue;
+      g.strokeStyle = s === 1 ? "#fff" : c;
+      g.lineWidth = (10 - s * 2.5) * (1 - sp * 0.7);
+      g.lineCap = "round";
+      g.beginPath();
+      g.arc(f.x, f.y, 48 + sp * 115 + s * 16, -1.2 + s * 2.1 + sp * 1.8, 0.9 + s * 2.1 + sp * 1.8);
+      g.stroke();
+    }
+    for (var i = 0; i < count; i++) {
+      var ang = (i / count) * Math.PI * 2 + p * 3.1;
+      var rr = 40 + p * 160;
+      drawStar4(f.x + Math.cos(ang) * rr, f.y + Math.sin(ang) * rr * 0.52, 4 + (i % 3) * 2, i % 2 ? "#fff" : c);
+    }
+  } else if (ty === 1) {
+    // Archer: volley of crystalline speed streaks raining diagonally
+    for (var i = 0; i < count; i++) {
+      var sx = 40 + ((i * 137) % 720);
+      var sy = ((p * 520 + i * 53) % 480) - 30;
+      g.strokeStyle = i % 2 ? c : "#fff";
+      g.lineWidth = 2.8;
+      g.beginPath();
+      g.moveTo(sx - 26, sy - 38);
+      g.lineTo(sx, sy);
+      g.stroke();
+      drawStar4(sx, sy, 4, "#fff6c2");
+    }
+  } else if (ty === 3) {
+    // Control / Frost / Time: concentric crystal clock/snowflake rings & shards
+    drawSigilRing(400, 225, 45 + p * 230, (45 + p * 230) * 0.55, p * 1.9, c, 6);
+    drawSigilRing(400, 225, 30 + p * 140, (30 + p * 140) * 0.55, -p * 2.4, "#e6f9ff", 8);
+    for (var i = 0; i < count; i++) {
+      var ang = (i / count) * Math.PI * 2 + p * 1.4;
+      var rr = 55 + p * 190 * (0.4 + (i % 3) * 0.3);
+      drawStar4(400 + Math.cos(ang) * rr, 225 + Math.sin(ang) * rr * 0.54, 5 + (i % 2) * 3, i % 2 ? "#fff" : c);
+    }
+  } else {
+    // Mage / Summoner / Divine: celestial impact burst + shockwaves on active foes
+    g.strokeStyle = c;
+    g.lineWidth = 4 * (1 - p * 0.6);
+    g.beginPath();
+    g.ellipse(400, 225, 40 + p * 290, 22 + p * 150, 0, 0, Math.PI * 2);
+    g.stroke();
+    var targetList = S && S.E && S.E.length ? S.E : [{ x: 400, y: 225 }];
+    for (var i = 0; i < count; i++) {
+      var tgt = targetList[i % targetList.length];
+      var ang = (i / count) * Math.PI * 2 + p * 3.5;
+      var rr = (1 - p) * 90 + (i % 4) * 14;
+      drawStar4(tgt.x + Math.cos(ang) * rr, tgt.y + Math.sin(ang) * rr * 0.55, 5 + (i % 3) * 2.2, i % 3 === 0 ? "#fff6c8" : c);
+    }
+  }
+  g.restore();
 }
 var TR = [
   "Crítico: 25% de chance de dano x2,5",

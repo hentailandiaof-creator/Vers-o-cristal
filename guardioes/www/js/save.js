@@ -1,5 +1,5 @@
 const keys =
-  "meta cris best cfg fases own eqs bag eqp ore found xp hist mis pity inv eq talents secrets".split(
+  "meta cris best cfg fases own eqs bag eqp ore found xp hist mis pity pityRare pitySecret pityTotal inv eq talents secrets mats evo raceXp divFrags raidData favHero uiMode3d playerXp stamina dailyClaim skinUnlocks infData infMats fusionData arenaTheme lightPeriod v15Shop v15Notifs v15Fragments v15FragLog v15IntroSeen v15_lang".split(
     " ",
   );
 function load(k, d) {
@@ -14,9 +14,11 @@ function keep(k, v) {
 }
 function valid(k, v) {
   if (v == null) return false;
-  if (["cris", "best", "fases", "ore", "pity"].includes(k))
+  if (["cris", "best", "fases", "ore", "pity", "pityRare", "pitySecret", "pityTotal", "favHero", "playerXp", "v15Fragments"].includes(k))
     return Number.isFinite(v) && v >= 0;
-  if (["bag", "hist", "inv"].includes(k)) return Array.isArray(v);
+  if (["uiMode3d"].includes(k)) return typeof v === "boolean";
+  if (["arenaTheme", "lightPeriod", "v15IntroSeen", "v15_lang"].includes(k)) return typeof v === "string";
+  if (["bag", "hist", "inv", "v15FragLog"].includes(k)) return Array.isArray(v);
   if (k === "mis") return !!v.got;
   return typeof v === "object";
 }

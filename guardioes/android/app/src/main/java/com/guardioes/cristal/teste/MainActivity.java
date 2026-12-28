@@ -1,12 +1,50 @@
 package com.guardioes.cristal.teste;
 
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import com.getcapacitor.BridgeActivity;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 public class MainActivity extends BridgeActivity {
-    @Override public void onWindowFocusChanged(boolean focus) {
+    public class AndroidNativeBridge {
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(() -> {
+                try {
+                    finishAndRemoveTask();
+                } catch (Exception e) {
+                    finish();
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().addJavascriptInterface(new AndroidNativeBridge(), "AndroidNative");
+        }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() != null && getBridge().getWebView() != null) {
+                    getBridge().getWebView().evaluateJavascript(
+                        "window.handleAndroidBack ? window.handleAndroidBack() : false",
+                        null
+                    );
+                } else {
+                    finishAndRemoveTask();
+                }
+            }
+        });
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
         if (focus) {
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
@@ -14,7 +52,9 @@ public class MainActivity extends BridgeActivity {
             controller.hide(WindowInsetsCompat.Type.systemBars());
         }
     }
-    @Override public void onPause() {
+
+    @Override
+    public void onPause() {
         if (getBridge() != null) getBridge().getWebView().evaluateJavascript("window.suspendGame && window.suspendGame()", null);
         super.onPause();
     }

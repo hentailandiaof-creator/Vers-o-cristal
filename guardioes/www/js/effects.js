@@ -4,8 +4,8 @@ function vfx(f) {
     q;
   g.save();
   g.globalAlpha = Math.min(1, f.t * 2);
-  g.shadowBlur = 18;
-  g.shadowColor = f.c;
+  g.shadowBlur = 0;
+  g.shadowColor = "transparent";
   if (f.fx >= 100) {
     proc(f);
     g.restore();
@@ -77,7 +77,7 @@ function vfx(f) {
     k = 2.4 - f.t;
     g.fillStyle = "rgba(190,215,240,.35)";
     g.fillRect(0, 0, 800, 450);
-    for (i = 0; i < [80, 180, 320][quality()]; i++) {
+    for (i = 0; i < [80, 180, 320, 420][Math.min(3, Math.max(0, quality()))]; i++) {
       var z = 1 + (i % 3),
         xx = ((i * 83 + k * (260 + z * 140)) % 860) - 30,
         yy =
@@ -192,14 +192,17 @@ function vfx(f) {
         g.beginPath();
         g.ellipse(cx, cy, 34 * u2, 12 * u2, 0, 0, 7);
         g.stroke();
-        for (var j = 0; j < 4; j++)
-          text(
-            "✦",
-            cx + Math.sin(k * 4 + j * 2) * 20,
-            cy - ((k * 90 + j * 40) % 160),
-            14,
-            "#fff6b0",
-          );
+        for (var j = 0; j < 4; j++) {
+          var sx2 = cx + Math.sin(k * 4 + j * 2) * 20;
+          var sy2 = cy - ((k * 90 + j * 40) % 160);
+          g.fillStyle = "#fff6b0";
+          g.beginPath();
+          g.moveTo(sx2, sy2 - 7); g.lineTo(sx2 + 2.2, sy2 - 2.2); g.lineTo(sx2 + 7, sy2);
+          g.lineTo(sx2 + 2.2, sy2 + 2.2); g.lineTo(sx2, sy2 + 7); g.lineTo(sx2 - 2.2, sy2 + 2.2);
+          g.lineTo(sx2 - 7, sy2); g.lineTo(sx2 - 2.2, sy2 - 2.2);
+          g.closePath();
+          g.fill();
+        }
       }
   } else
     for (i = 0; i < 14; i++) {
@@ -213,13 +216,19 @@ function vfx(f) {
           "#ffe66b",
           5,
         );
-      else
-        text(
-          "🪙",
-          f.x + Math.cos(q) * k * 120,
-          f.y + Math.sin(q) * k * 80 - 60 * Math.sin(k * 3),
-          20,
-        );
+      else {
+        var mx2 = f.x + Math.cos(q) * k * 120;
+        var my2 = f.y + Math.sin(q) * k * 80 - 60 * Math.sin(k * 3);
+        g.fillStyle = "#f2b830";
+        g.strokeStyle = "#fff2a8";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.ellipse(mx2, my2, 7.5, 9, Math.sin(k * 8 + i) * 0.4, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.fillStyle = "#fff8d6";
+        g.fillRect(mx2 - 1.5, my2 - 4, 2.5, 8);
+      }
     }
   g.restore();
 }

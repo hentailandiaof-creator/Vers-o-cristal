@@ -53,6 +53,30 @@ var CH = [
     "O último cristal. A Corrupção reúne todas as forças.",
     "O céu brilha outra vez. Guardiões do Cristal, vocês venceram.",
   ],
+  [
+    11,
+    "Ponte das Raízes Antigas",
+    "Sob os salgueiros ancestrais, Lia encontra o selo partido que ligava a floresta ao primeiro Cristal.",
+    "As raízes voltam a pulsar em esmeralda — e revelam um mapa oculto rumo ao norte glacial.",
+  ],
+  [
+    12,
+    "Cidadela do Gelo Partido",
+    "As prisões de memória dos Vigias do Gelo começam a derreter, liberando ecos proibidos da Primeira Era.",
+    "Yuki silencia o guardião da geada; entre o gelo surge uma chama dracônica que não apaga.",
+  ],
+  [
+    13,
+    "Fornalha do Primeiro Dragão",
+    "Nas profundezas vulcânicas, Ouroboros testa quem merece portar o fogo primordial sem sucumbir à corrupção.",
+    "O coração da fornalha se inclina às Guardiãs. Resta apenas uma fenda acima da coroa do mundo.",
+  ],
+  [
+    14,
+    "Fenda da Coroa Quebrada",
+    "O local onde o Primeiro Cristal se partiu em cinco cores. A verdade sobre a Corrupção aguarda no centro.",
+    "A coroa ressoa em uníssono: a Corrupção não era um invasor, mas a memória esquecida da sexta Guardiã.",
+  ],
 ];
 CH.forEach(function (c) {
   NM[c[0]] = c[1];

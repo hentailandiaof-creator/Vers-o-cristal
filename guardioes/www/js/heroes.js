@@ -3,12 +3,30 @@ var LK =
       " ",
     ),
   SPR = {};
+function animFamily(k) {
+  if (k === 35) return "dragao";
+  if (k === 11 || k === 18 || k === 21 || k === 33) return "assassino";
+  if (k === 0 || k === 6 || k === 7 || k === 34) return "neko";
+  if (typeof H !== "undefined" && H[k] && H[k].ty === 6) return "invocador";
+  var ty = typeof H !== "undefined" && H[k] ? H[k].ty : 0;
+  if (ty === 1) return "arqueiro";
+  if (ty === 2 || ty === 3 || ty === 4) return "mago";
+  if (ty === 0) return "espadachim";
+  return "corpo";
+}
 function spr(k, back) {
-  var S0 = skin(k, eqs[k]),
-    key = k + "_" + !!back + "_" + (eqs[k] || 0);
+  var eqId = eqs[k] || 0,
+    S0 = skin(k, eqId),
+    cInfo = typeof customSkinInfo === "function" ? customSkinInfo(eqId) : null,
+    isCustomSkin = !!cInfo && cInfo.heroId === k,
+    key = k + "_" + !!back + "_" + eqId;
+  if ((!S0 || isCustomSkin) && typeof customSpr === "function") {
+    var cs = customSpr(k, eqId);
+    if (cs) return cs;
+  }
   if (SPR[key]) return SPR[key];
   var a = H[k],
-    v = LK[k],
+    v = LK[k] || "0000",
     hs = S0 && eqs[k] > 100 ? (+v[0] + eqs[k] - 100) % 7 : +v[0],
     of = S0 ? S0[3] : +v[1],
     ac = S0 ? S0[4] : +v[2],
@@ -409,70 +427,271 @@ function chibi(h) {
     s = on ? Math.sin(p * 3.1416) : 0,
     sp = spr(k, h.back),
     w = sp.wp,
-    m = k % 6,
-    dir = on && Math.cos(h.q) < 0 ? -1 : 1;
-  shadow(x, y + 27, 15);
-  if (a.sec) {
-    g.fillStyle = "#ffe66b33";
+    m = k % 6;
+  var fam = animFamily(k),
+    ang = h.q || 0,
+    faceDir = Math.cos(ang) < 0 ? -1 : 1,
+    dir = on ? faceDir : (S && S.sel === h ? 1 : (Math.sin(T * 0.4 + k) > 0.999 ? -1 : 1));
+  if (h._selFx > 0) h._selFx = Math.max(0, h._selFx - 0.05);
+  var selBounce = h._selFx > 0 ? Math.sin(h._selFx * Math.PI) * 9 : 0;
+  var evoLv = typeof getHeroEvoLevel === "function" ? getHeroEvoLevel(k) : 0;
+  // Living idle aura for custom/secret skins, evolutions, dragons & Divine heroes
+  if (sp.secretId || fam === "dragao" || a.sec || a.divine || evoLv > 0) {
+    g.save();
+    var ag = g.createRadialGradient(x, y + 18, 4, x, y + 18, 34 + evoLv * 5 + Math.sin(T * 3.5 + k) * 4);
+    var acol = a.divine
+      ? "#ffd96b"
+      : evoLv >= 3
+        ? "#ffd86b"
+        : evoLv === 2
+          ? "#c985ff"
+          : evoLv === 1
+            ? "#68e2ff"
+            : sp.secretId && typeof customSkinInfo === "function"
+              ? (customSkinInfo(sp.secretId).accent || a.col)
+              : (fam === "dragao" ? "#ff7a4a" : "#ffe66b");
+    ag.addColorStop(0, acol + "66");
+    ag.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = ag;
     g.beginPath();
-    g.arc(x, y, 28 + Math.sin(T * 4) * 3, 0, 7);
+    g.ellipse(x, y + 20, 34 + evoLv * 4, 14 + evoLv * 2, 0, 0, 7);
     g.fill();
+    if (a.divine || evoLv >= 2) {
+      g.strokeStyle = acol + "aa";
+      g.lineWidth = a.divine ? 2.2 : 1.6;
+      g.beginPath();
+      g.ellipse(x, y + 22, 24 + evoLv * 3, 9 + evoLv, T * 1.4, 0, 7);
+      g.stroke();
+    }
+    g.restore();
   }
-  if (on && a.ty == 0 && h.tx != null) {
+  var isVict = typeof won !== "undefined" && won;
+  var isDef = !!(S && S.over && S.hp <= 0 && !isVict);
+  var ultP = h.ultFx != null && S ? (S.t - h.ultFx) / 0.95 : 2;
+  var ultOn = ultP >= 0 && ultP < 1;
+  var hurtP = h._hurtFx != null && S ? (S.t - h._hurtFx) / 0.36 : 2;
+  var hurtOn = hurtP >= 0 && hurtP < 1;
+
+  // Dramatic ascension pillar & shockwave ring exclusively for ULTIMATE
+  if (ultOn) {
+    g.save();
+    var uSin = Math.sin(ultP * Math.PI);
+    var beamGrad = g.createLinearGradient(x, y - 160, x, y + 30);
+    beamGrad.addColorStop(0, "rgba(255,255,255,0)");
+    beamGrad.addColorStop(0.55, a.col + "aa");
+    beamGrad.addColorStop(1, "#fff6c8ee");
+    g.globalAlpha = uSin * 0.72;
+    g.fillStyle = beamGrad;
+    g.fillRect(x - 22 - ultP * 14, y - 140, 44 + ultP * 28, 172);
+    g.strokeStyle = "#fff5b8";
+    g.lineWidth = 3.5 * (1 - ultP) + 0.8;
+    g.beginPath();
+    g.ellipse(x, y + 24, 18 + ultP * 76, 8 + ultP * 28, 0, 0, 7);
+    g.stroke();
+    g.restore();
+  }
+  // Family-specific ground casting sigil during active attack or skill
+  if ((on && (fam === "mago" || fam === "invocador" || fam === "dragao")) || (h.cast != null && S && S.t - h.cast < 0.65)) {
+    g.save();
+    var sigP = on ? p : Math.min(1, (S.t - h.cast) / 0.65);
+    g.globalAlpha = Math.sin(sigP * Math.PI) * 0.85;
+    g.strokeStyle = a.col;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(x, y + 24, 24 + sigP * 14, 9 + sigP * 5, 0, 0, 7);
+    g.stroke();
+    g.setLineDash([5, 5]);
+    g.beginPath();
+    g.ellipse(x, y + 24, 18 + sigP * 9, 7 + sigP * 3, T * 3, 0, 7);
+    g.stroke();
+    g.setLineDash([]);
+    g.restore();
+  }
+  if (on && (a.ty == 0 || fam === "neko" || fam === "assassino" || fam === "corpo") && h.tx != null) {
     var dx = h.tx - x,
       dy = h.ty - y,
       d = Math.hypot(dx, dy) || 1,
-      r = Math.max(0, d - 24) * s;
+      dashCurve = p < 0.22 ? -0.22 * (p / 0.22) : Math.sin(((p - 0.22) / 0.78) * Math.PI),
+      r = Math.max(0, d - (fam === "assassino" ? 18 : 26)) * dashCurve;
     for (var i = 3; i > 0; i--) {
-      g.globalAlpha = 0.15;
-      g.drawImage(
-        sp.b,
-        x + (dx / d) * r * (1 - i * 0.2) - 23,
-        y + (dy / d) * r * (1 - i * 0.2) - 31,
-        46,
-        59,
-      );
+      if (dashCurve <= 0) break;
+      g.globalAlpha = (fam === "assassino" ? 0.24 : 0.16) * (1 - i * 0.2);
+      if (sp.custom) {
+        var tw = ((sp.b.naturalWidth || sp.b.width || 1024) / (sp.b.naturalHeight || sp.b.height || 1536)) * 64;
+        g.drawImage(
+          sp.b,
+          x + (dx / d) * r * (1 - i * 0.22) - tw / 2,
+          y + (dy / d) * r * (1 - i * 0.22) - 32,
+          tw,
+          64,
+        );
+      } else {
+        g.drawImage(
+          sp.b,
+          x + (dx / d) * r * (1 - i * 0.22) - 23,
+          y + (dy / d) * r * (1 - i * 0.22) - 31,
+          46,
+          59,
+        );
+      }
     }
     g.globalAlpha = 1;
     x += (dx / d) * r;
     y += (dy / d) * r;
   }
   g.save();
-  g.imageSmoothingEnabled = false;
-  g.translate(x, y + 28);
-  g.scale(dir, 1 + Math.sin(T * 3 + k) * 0.025);
-  if (h.cast != null && S.t - h.cast < 0.55) {
-    g.translate(0, -12 * Math.sin((S.t - h.cast) * 5.7));
-    g.rotate(0.18);
+  g.imageSmoothingEnabled = !!sp.custom;
+  var victHop = isVict ? Math.abs(Math.sin(T * 5.2 + k * 0.7)) * 11 : 0;
+  var hurtShake = hurtOn ? Math.sin(hurtP * 38) * 5 * (1 - hurtP) : 0;
+  g.translate(x + hurtShake, y + 28 - selBounce - victHop + (isDef ? 6 : 0));
+  // Subtle living breathing + organic hair/cloak skew sway
+  var breath = Math.sin(T * 3 + k) * (isDef ? 0.015 : 0.032);
+  var sway = Math.sin(T * 2.1 + k * 1.4) * 0.028;
+  g.scale(dir, (isDef ? 0.88 : 1) + breath);
+  g.transform(1, 0, on ? 0 : sway, 1, 0, 0);
+  if (isDef) {
+    g.globalAlpha = 0.62;
+    g.rotate(0.18 * (k % 2 ? 1 : -1));
+  }
+  if (isVict) {
+    g.rotate(Math.sin(T * 5.2 + k * 0.7) * 0.08);
+  }
+  if (ultOn) {
+    var uPop = Math.sin(ultP * Math.PI);
+    g.translate(0, -24 * uPop);
+    g.scale(1 + uPop * 0.24, 1 + uPop * 0.24);
+  } else if (h.cast != null && S && S.t - h.cast < 0.55) {
+    var cp = (S.t - h.cast) / 0.55;
+    g.translate(0, -16 * Math.sin(cp * Math.PI));
+    g.scale(1 + Math.sin(cp * Math.PI) * 0.14, 1 + Math.sin(cp * Math.PI) * 0.14);
+    g.rotate(0.16 * Math.sin(cp * Math.PI));
   }
   if (h.stun > 0) g.rotate(Math.sin(T * 40) * 0.15);
+  if (hurtOn) g.rotate(-0.18 * Math.sin(hurtP * Math.PI));
   if (on) {
-    if (m == 0) g.translate(0, -s * 11);
-    if (m == 1) g.rotate(s * 0.3);
-    if (m == 2) g.scale(1 + s * 0.22, 1 - s * 0.16);
-    if (m == 3) g.scale(Math.cos(p * 6.283), 1);
-    if (m == 4) g.translate(-s * 8, 0);
-    if (m == 5) g.translate(0, -Math.abs(Math.sin(p * 6.283)) * 8);
+    // 8-family animation choreography (anticipation -> strike -> follow-through)
+    if (fam === "espadachim") {
+      if (p < 0.24) { g.rotate(-0.28 * (p / 0.24)); g.translate(-4 * (p / 0.24), 2); }
+      else { var sp2 = (p - 0.24) / 0.76; g.rotate(0.42 * Math.sin(sp2 * Math.PI)); g.translate(6 * Math.sin(sp2 * Math.PI), -5 * Math.sin(sp2 * Math.PI)); }
+    } else if (fam === "assassino") {
+      if (p < 0.2) { g.scale(1.12, 0.84); g.rotate(-0.22); }
+      else { var ap = (p - 0.2) / 0.8; g.rotate(0.5 * Math.sin(ap * Math.PI)); g.translate(10 * Math.sin(ap * Math.PI), -8 * Math.sin(ap * Math.PI)); }
+    } else if (fam === "arqueiro") {
+      if (p < 0.32) { g.translate(-3 * (p / 0.32), 0); g.rotate(-0.12 * (p / 0.32)); }
+      else { var rp = (p - 0.32) / 0.68; g.translate(-7 * (1 - rp) * Math.sin(rp * Math.PI), -2 * (1 - rp)); g.rotate(-0.18 * (1 - rp)); }
+    } else if (fam === "mago") {
+      g.translate(0, -8 * Math.sin(p * Math.PI));
+      g.scale(1 + s * 0.08, 1 + s * 0.08);
+    } else if (fam === "dragao") {
+      g.translate(0, -12 * Math.sin(p * Math.PI));
+      g.scale(1 + s * 0.16, 1 - s * 0.05);
+      g.rotate(s * 0.14);
+    } else if (fam === "neko") {
+      g.translate(0, -Math.abs(Math.sin(p * 6.283)) * 11);
+      g.rotate(s * 0.26);
+    } else if (fam === "invocador") {
+      g.translate(0, -7 * s);
+      g.scale(1 + s * 0.1, 1 + s * 0.06);
+    } else {
+      if (m == 0) g.translate(0, -s * 11);
+      if (m == 1) g.rotate(s * 0.3);
+      if (m == 2) g.scale(1 + s * 0.22, 1 - s * 0.16);
+      if (m == 3) g.scale(Math.cos(p * 6.283), 1);
+      if (m == 4) g.translate(-s * 8, 0);
+      if (m == 5) g.translate(0, -Math.abs(Math.sin(p * 6.283)) * 8);
+    }
   }
   var hb = Math.sin(T * 2.6 + k * 1.7) * 2,
     cyc = (T + k * 1.3) % 5;
-  if (!on) {
-    g.rotate(Math.sin(T * 1.7 + k) * 0.05);
-    if (cyc < 0.45) g.translate(0, -Math.sin((cyc / 0.45) * 3.1416) * 6);
+  if (!on && !isDef && !isVict) {
+    g.rotate(Math.sin(T * 1.7 + k) * 0.04);
+    if (cyc < 0.45 && (fam === "neko" || fam === "dragao" || fam === "assassino" || m === 0))
+      g.translate(0, -Math.sin((cyc / 0.45) * Math.PI) * 5);
   }
-  g.drawImage(sp.b, 0, 48, 80, 56, -23, -32.8, 46, 32.8);
-  g.drawImage(
-    sp.b,
-    0,
-    0,
-    80,
-    50,
-    -23 + Math.sin(T * 1.3 + k) * 0.8,
-    -59 + hb * 0.7,
-    46,
-    27.4,
-  );
-  if (!h.back && (T * 0.9 + k * 0.37) % 3 < 0.13) {
+  if (sp.custom) {
+    var cw = sp.b.naturalWidth || sp.b.width || 1024,
+      ch = sp.b.naturalHeight || sp.b.height || 1536,
+      dh = 64,
+      dw = (cw / ch) * dh;
+    g.drawImage(sp.b, -dw / 2, -dh + 4, dw, dh);
+    // Damage crimson flash overlay on hurt/stun recoil
+    if (hurtOn) {
+      g.save();
+      g.globalAlpha = 0.45 * (1 - hurtP);
+      g.fillStyle = "#ff2b4a";
+      g.beginPath();
+      g.ellipse(0, -28, dw * 0.38, dh * 0.46, 0, 0, 7);
+      g.fill();
+      g.restore();
+    }
+    // Dynamic energy weapon/slash/cast overlay for custom high-res sprites so attacks ALWAYS look alive!
+    if (on) {
+      g.save();
+      g.globalAlpha = Math.sin(p * Math.PI);
+      if (fam === "assassino") {
+        g.strokeStyle = "#f2caff";
+        g.lineWidth = 3.5;
+        g.beginPath();
+        g.moveTo(-6, -48); g.lineTo(28, -14);
+        g.moveTo(-4, -14); g.lineTo(28, -46);
+        g.stroke();
+        g.strokeStyle = a.col;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(10, -28, 28, -1.3, 1.3);
+        g.stroke();
+      } else if (fam === "espadachim" || fam === "neko") {
+        g.strokeStyle = "#fff8d6";
+        g.shadowBlur = (typeof quality === "function" ? quality() : 2) > 0 ? 6 : 0;
+        g.shadowColor = a.col;
+        g.lineWidth = 4.5 * Math.sin(p * Math.PI) + 1;
+        g.beginPath();
+        g.arc(8, -26, 26, -1.6 + p * 2.1, -0.1 + p * 2.4);
+        g.stroke();
+        g.strokeStyle = a.col;
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.arc(10, -26, 30, -1.8 + p * 2.1, -0.4 + p * 2.4);
+        g.stroke();
+      } else if (fam === "arqueiro") {
+        g.strokeStyle = "#fff8d6";
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.moveTo(14, -30);
+        g.lineTo(36, -30);
+        g.stroke();
+        g.fillStyle = a.col;
+        g.beginPath();
+        g.arc(18, -30, 8 * Math.sin(p * Math.PI), 0, 7);
+        g.fill();
+      } else if (fam === "mago" || fam === "dragao" || fam === "invocador") {
+        g.strokeStyle = fam === "dragao" ? "#ff9840" : a.col;
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.arc(14, -34, 10 + p * 14, 0, 7);
+        g.stroke();
+        g.fillStyle = "#fff";
+        g.beginPath();
+        g.arc(14, -34, 5 * Math.sin(p * Math.PI), 0, 7);
+        g.fill();
+      }
+      g.restore();
+    }
+  } else {
+    g.drawImage(sp.b, 0, 48, 80, 56, -23, -32.8, 46, 32.8);
+    g.drawImage(
+      sp.b,
+      0,
+      0,
+      80,
+      50,
+      -23 + Math.sin(T * 1.3 + k) * 0.8,
+      -59 + hb * 0.7,
+      46,
+      27.4,
+    );
+  }
+  if (!sp.custom && !h.back && (T * 0.9 + k * 0.37) % 3 < 0.13) {
     g.fillStyle = "#8a5a60";
     g.fillRect(-8, -59 + hb * 0.7 + 15.3, 4, 2);
     g.fillRect(7, -59 + hb * 0.7 + 15.3, 4, 2);
@@ -482,27 +701,27 @@ function chibi(h) {
     tx = 0,
     ty = 0;
   if (on) {
-    if ([0, 3, 6, 10, 11].indexOf(w) >= 0) rot = -1.5 + p * 3.6;
+    if ([0, 3, 6, 10, 11].indexOf(w) >= 0) rot = -1.6 + p * 3.8;
     else if (w == 4 || w == 7) {
-      tx = s * 15;
-      rot = w == 7 ? s * 1.3 : s * 0.4;
+      tx = s * 16;
+      rot = w == 7 ? s * 1.4 : s * 0.45;
     } else if (w == 1 || w == 8) {
-      tx = -s * 6;
-      rot = -s * 0.25;
+      tx = -s * 7;
+      rot = -s * 0.28;
     } else if (w == 13 || w == 12) {
       rot = p * 6.283;
     } else {
-      ty = -s * 11;
-      rot = s * 0.6;
+      ty = -s * 12;
+      rot = s * 0.65;
       g.fillStyle = a.col + "88";
       g.beginPath();
-      g.arc(4, -18 - s * 11, 9 * s, 0, 7);
+      g.arc(4, -18 - s * 11, Math.max(0, 10 * s), 0, 7);
       g.fill();
     }
   }
   g.translate(tx, ty);
   g.rotate(rot);
-  g.drawImage(sp.w, -33, -39, 46, 59);
+  if (!sp.custom && sp.w) g.drawImage(sp.w, -33, -39, 46, 59);
   g.restore();
   for (var j = 0; j < (cfg.low ? 0 : 5); j++) {
     var u = (T * 0.5 + j / 5 + k * 0.13) % 1;

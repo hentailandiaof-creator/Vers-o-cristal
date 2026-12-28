@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Galeria de Aprovação — Lote 4 | Guardiões do Cristal</title>
+  <style>
+    :root {
+      --bg: #0b0f22;
+      --card: #151c38;
+      --line: rgba(224, 186, 104, 0.32);
+      --gold: #ffe8a6;
+      --cyan: #82e4ff;
+      --txt: #edf3ff;
+      --muted: #b3c5e6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(ellipse at 20% 0%, #2b1d5a 0%, var(--bg) 52%);
+      color: var(--txt);
+      line-height: 1.5;
+    }
+    header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(10, 14, 30, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 18px; }
+    .hdr-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+    h1 { margin: 0; font: 700 clamp(21px, 3vw, 29px) Georgia, serif; color: var(--gold); }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav a {
+      text-decoration: none;
+      color: var(--txt);
+      background: rgba(24, 34, 72, 0.9);
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    nav a.cta { background: linear-gradient(125deg, #c98830, #fff0ad, #d9a04a); color: #211126; }
+    section { padding: 26px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    h2 { font: 700 22px Georgia, serif; color: var(--gold); margin: 0 0 6px; }
+    .lead { margin: 0 0 15px; color: var(--muted); font-size: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 12px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 14px; color: var(--gold); }
+    .shot { width: 100%; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); display: block; background: #0a0f22; }
+    .shot-mobile { max-width: 260px; margin: 0 auto; }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+    button {
+      background: #233060;
+      color: var(--txt);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.active {
+      background: linear-gradient(125deg, #c98830, #fff0ad, #d9a04a);
+      color: #211126;
+      border-color: #fff4c6;
+    }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stage {
+      height: 290px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.14);
+      position: relative;
+    }
+    .stage img {
+      max-height: 92%;
+      max-width: 92%;
+      object-fit: contain;
+      transform: scale(var(--zoom, 1));
+      transition: transform 0.15s ease;
+    }
+    .stage span {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(0,0,0,0.72);
+      color: #fff;
+      z-index: 2;
+    }
+    .bg-check {
+      background-color: #2a2f40;
+      background-image: linear-gradient(45deg, #434a62 25%, transparent 25%),
+        linear-gradient(-45deg, #434a62 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #434a62 75%),
+        linear-gradient(-45deg, transparent 75%, #434a62 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    }
+    .bg-dark { background: #0c1020; }
+    .bg-light { background: #f2f5fb; }
+    .bg-forest { background: linear-gradient(180deg, #1d4630, #2f6c3d 58%, #203f26); }
+    .demo-canvas {
+      width: 100%;
+      max-width: 820px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 10px;
+      border: 1px solid rgba(224,186,104,0.45);
+      background: linear-gradient(180deg, #162447 0%, #1d3c34 62%, #132820 100%);
+    }
+    .audio-grid { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+    .sliders { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 10px; font-size: 13px; }
+    .sliders label { display: flex; align-items: center; gap: 8px; }
+    .note-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(16, 26, 56, 0.8);
+      border-left: 3px solid var(--cyan);
+      font-size: 12.5px;
+      color: #d6e6ff;
+    }
+    footer { padding: 24px 0 38px; text-align: center; color: var(--muted); font-size: 12px; }
+    .badge { display: inline-block; font-size: 11px; color: var(--cyan); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .warn { color: #ffcf70; font-size: 11.5px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hdr-top">
+      <div>
+        <span class="badge">Guardiões do Cristal · Lote 4 (Pontos 1–20)</span>
+        <h1>Galeria de Aprovação Completa</h1>
+      </div>
+      <nav>
+        <a href="/">🎮 Abrir Jogo</a>
+        <a href="/galeria-lote3.html">Lote 3</a>
+        <a href="/download/guardioes-do-cristal-lote4.apk" class="cta">⬇ Baixar APK Lote 4</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>1. Capturas Reais do Jogo — Novo Menu, Combate &amp; Enciclopédia</h2>
+      <p class="lead">Screenshots capturados diretamente em execução no Chromium headless sobre o jogo real em <code>1280×720</code> e mobile <code>390×844</code>.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Novo Menu Principal Moderno (Desktop 1280×720)</h3>
+          <img class="shot" src="art/lote4_compare/menu_new_lote4.png" alt="Novo Menu Principal" />
+        </div>
+        <div class="card">
+          <h3>Tela Secundária Modernizada &amp; Matriz de Skins (40)</h3>
+          <div class="pair">
+            <img class="shot" src="art/lote4_compare/secondary_new_lote4.png" alt="Tela Secundária" />
+            <img class="shot" src="art/lote4_compare/skin_hub_lote4.png" alt="Matriz de Skins 40" />
+          </div>
+        </div>
+        <div class="card">
+          <h3>Combate — Ataques Normais, Arcos, Impacto e Recuo</h3>
+          <img class="shot" src="art/lote4_compare/combat_vfx_lote4.png" alt="Combate Normal VFX" />
+        </div>
+        <div class="card">
+          <h3>Combate — Golpe Especial / Suprema (Pilar de Ascensão)</h3>
+          <img class="shot" src="art/lote4_compare/combat_special_lote4.png" alt="Golpe Especial Suprema" />
+        </div>
+        <div class="card">
+          <h3>Enciclopédia — Página Principal &amp; Filtros (40 Heroínas)</h3>
+          <img class="shot" src="art/lote4_compare/enc_main_lote4.png" alt="Enciclopédia Lista" />
+        </div>
+        <div class="card">
+          <h3>Enciclopédia — História, Relações, Equipamentos &amp; Skins</h3>
+          <div class="pair">
+            <img class="shot" src="art/lote4_compare/enc_detail_lote4.png" alt="Enciclopédia História" />
+            <img class="shot" src="art/lote4_compare/enc_relations_lote4.png" alt="Enciclopédia Relações" />
+          </div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card" style="text-align:center;">
+          <h3>Novo Menu Principal Mobile (390×844)</h3>
+          <img class="shot shot-mobile" src="art/lote4_compare/menu_mobile_lote4.png" alt="Menu Mobile" />
+        </div>
+        <div class="card" style="text-align:center;">
+          <h3>Enciclopédia Mobile (390×844)</h3>
+          <img class="shot shot-mobile" src="art/lote4_compare/enc_mobile_lote4.png" alt="Enciclopédia Mobile" />
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Laboratório de Transparência (Personagens — Não Destrutivo)</h2>
+      <p class="lead">Os originais <code>ART[2]</code>, <code>ART[8]</code> e <code>ART[9]</code> permanecem intactos. As versões transparentes ficam em <code>art/processed/</code>. Alterne fundos e amplie para inspecionar contornos.</p>
+      <div class="controls">
+        <strong>Fundo:</strong>
+        <button class="bg-btn active" data-bg="bg-check">Quadriculado</button>
+        <button class="bg-btn" data-bg="bg-dark">Escuro</button>
+        <button class="bg-btn" data-bg="bg-light">Claro</button>
+        <button class="bg-btn" data-bg="bg-forest">Floresta</button>
+        <label style="margin-left:auto;font-size:12px;">Ampliação: <input id="zoomRange" type="range" min="1" max="2.4" step="0.1" value="1" /> <b id="zoomLbl">1.0x</b></label>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Pira (ID 2) — Original vs Processada</h3>
+          <div class="pair">
+            <div class="stage bg-check"><span>Original</span><img src="art/pira_c2_0.webp" alt="Pira Original" /></div>
+            <div class="stage bg-check"><span>processed/</span><img src="art/processed/pira_c2_0_transparent.webp" alt="Pira Transparente" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Rin (ID 8) — Original vs Processada</h3>
+          <div class="pair">
+            <div class="stage bg-check"><span>Original</span><img src="art/rin_c1_0.webp" alt="Rin Original" /></div>
+            <div class="stage bg-check"><span>processed/</span><img src="art/processed/rin_c1_0_transparent.webp" alt="Rin Transparente" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Noa (ID 9) — Original vs Processada</h3>
+          <div class="pair">
+            <div class="stage bg-check"><span>Original</span><img src="art/noa_c2_0.webp" alt="Noa Original" /></div>
+            <div class="stage bg-check"><span>processed/</span><img src="art/processed/noa_c2_0_transparent.webp" alt="Noa Transparente" /></div>
+          </div>
+        </div>
+      </div>
+      <div class="note-box">
+        <b>Auditoria honesta de 40 personagens:</b> <b>16 heroínas com arte de corpo inteiro transparente</b> (IDs <code>0–13, 35, 37</code>: Ren, Lia, Pira*, Yuki, Hana, Aoi, <b>Mika, Suzu</b>, Rin*, Noa*, <b>Emi, Kira, Sora, Juno</b>, Draka e Orvélia) + <b>8 skins exclusivas de corpo inteiro</b> (3 secretas <code>201–203</code> + 5 alternativas <code>301–305</code>) = <b>24 sprites de alta resolução com canal alfa limpo</b>. (*Pira, Rin e Noa preservam os originais intactos e usam recortes não destrutivos em <code>art/processed/</code>).<br>
+        <b>Pendentes de arte corpo inteiro (24 IDs — retrato atlas legado):</b> <code>14–34, 36, 38, 39</code> (Tomo, Vivi, Nami, Aurora, Umbra, Celeste, Midas, Mira, Noell, Lyra, Elena, Sigrid, Astraea, Vera, Sylva, Iris, Dalia, Lilith, Ossos, Eco, Mimi, além das heroínas dos IDs 36, 38 Seluneia e 39).
+      </div>
+      <h3 style="color:var(--cyan);margin:20px 0 10px;">Novas Heroínas do Complemento Final (IDs 6, 7, 10, 11, 12, 13)</h3>
+      <div class="grid-3">
+        <div class="card"><h3>Mika (ID 6) · Pistoleira Neko</h3><div class="stage bg-forest"><span>Transparente</span><img src="art/mika_c1_0.webp" alt="Mika" /></div></div>
+        <div class="card"><h3>Suzu (ID 7) · Oráculo Kitsune</h3><div class="stage bg-forest"><span>Transparente</span><img src="art/suzu_c1_0.webp" alt="Suzu" /></div></div>
+        <div class="card"><h3>Emi (ID 10) · Invocadora</h3><div class="stage bg-forest"><span>Transparente</span><img src="art/emi_c1_0.webp" alt="Emi" /></div></div>
+        <div class="card"><h3>Kira (ID 11) · Assassina do Eclipse</h3><div class="stage bg-forest"><span>Transparente</span><img src="art/kira_c1_0.webp" alt="Kira" /></div></div>
+        <div class="card"><h3>Sora (ID 12) · Timoneira dos Ventos</h3><div class="stage bg-forest"><span>Transparente</span><img src="art/sora_c1_0.webp" alt="Sora" /></div></div>
+        <div class="card"><h3>Juno (ID 13) · Cantora de Argila</h3><div class="stage bg-forest"><span>Transparente</span><img src="art/juno_c1_0.webp" alt="Juno" /></div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Bancada Viva — Animações Individuais de Combate</h2>
+      <p class="lead">Demonstração em tempo real com os sprites transparentes reais do jogo. Dispare ataques normais, golpes especiais e recuo do inimigo, ou ative o modo de efeitos reduzidos.</p>
+      <div class="card">
+        <div class="controls">
+          <button class="fam-btn active" data-fam="espadachim">Espadachim (Ren)</button>
+          <button class="fam-btn" data-fam="assassino">Assassino (Kira)</button>
+          <button class="fam-btn" data-fam="arqueiro">Arqueira (Lia Alt)</button>
+          <button class="fam-btn" data-fam="mago">Maga (Sora)</button>
+          <button class="fam-btn" data-fam="dragao">Dragão (Draka)</button>
+          <button class="fam-btn" data-fam="invocador">Invocadora (Juno)</button>
+          <button class="fam-btn" data-fam="neko">Neko (Mika)</button>
+          <button class="fam-btn" data-fam="corpo">Guardiã (Noa)</button>
+        </div>
+        <div class="controls">
+          <button id="btnNormalAtk">⚔ Ataque Normal</button>
+          <button id="btnSpecialAtk">✦ Golpe Especial / Suprema</button>
+          <button id="btnLowVfx">Modo Efeitos Reduzidos: Off</button>
+        </div>
+        <canvas id="animDemo" class="demo-canvas" width="820" height="280"></canvas>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Comparação de Skins — Alternativas (301–305) &amp; Secretas (201–203)</h2>
+      <p class="lead">5 skins alternativas inéditas (Lote 4 + Complemento Final: <b>Lia 304</b> e <b>Hana 305</b>) e 3 skins secretas preservadas (Lote 3), lado a lado com suas versões base. As probabilidades da roleta permanecem intactas (<b>0,5% secreta fixa</b> e garantia de <b>Raro+ no 50º giro</b>).</p>
+      <h3 style="color:var(--cyan);margin:0 0 10px;">Roupas Alternativas (5 Exclusivas Não-Recolor)</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Yuki (ID 3) · Imperatriz do Crepúsculo Glacial (301)</h3>
+          <div class="pair">
+            <div class="stage bg-forest"><span>Base</span><img src="art/yuki_c1_0.webp" alt="Yuki Base" /></div>
+            <div class="stage bg-forest"><span>Alt 301</span><img src="art/yuki_alt_301.webp" alt="Yuki Alt 301" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Pira (ID 2) · Corsária das Brasas Rubras (302)</h3>
+          <div class="pair">
+            <div class="stage bg-forest"><span>Base</span><img src="art/processed/pira_c2_0_transparent.webp" alt="Pira Base" /></div>
+            <div class="stage bg-forest"><span>Alt 302</span><img src="art/pira_alt_302.webp" alt="Pira Alt 302" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Orvélia (ID 37) · Soberana Astral da Lua Negra (303)</h3>
+          <div class="pair">
+            <div class="stage bg-forest"><span>Base</span><img src="art/orvelia_c1_0.webp" alt="Orvélia Base" /></div>
+            <div class="stage bg-forest"><span>Alt 303</span><img src="art/orvelia_alt_303.webp" alt="Orvélia Alt 303" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Lia (ID 1) · Arcanista do Bosque Estelar (304 · NOVA)</h3>
+          <div class="pair">
+            <div class="stage bg-forest"><span>Base</span><img src="art/lia_c1_0.webp" alt="Lia Base" /></div>
+            <div class="stage bg-forest"><span>Alt 304</span><img src="art/lia_alt_304.webp" alt="Lia Alt 304" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Hana (ID 4) · Sacerdotisa do Lótus Lunar (305 · NOVA)</h3>
+          <div class="pair">
+            <div class="stage bg-forest"><span>Base</span><img src="art/hana_c1_0.webp" alt="Hana Base" /></div>
+            <div class="stage bg-forest"><span>Alt 305</span><img src="art/hana_alt_305.webp" alt="Hana Alt 305" /></div>
+          </div>
+        </div>
+      </div>
+      <h3 style="color:#ff94c8;margin:18px 0 10px;">Skins Secretas Preservadas (0,5% fixa na Roleta)</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Ren (ID 0) · Valquíria do Eclipse Solar (201)</h3>
+          <div class="pair">
+            <div class="stage bg-dark"><span>Base</span><img src="art/ren_c1_0.webp" alt="Ren Base" /></div>
+            <div class="stage bg-dark"><span>Secreta 201</span><img src="art/ren_secret_201.webp" alt="Ren Secreta 201" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Draka (ID 35) · Imperatriz Dracônica Astral (202)</h3>
+          <div class="pair">
+            <div class="stage bg-dark"><span>Base</span><img src="art/draka_c1_0.webp" alt="Draka Base" /></div>
+            <div class="stage bg-dark"><span>Secreta 202</span><img src="art/draka_secret_202.webp" alt="Draka Secreta 202" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Aoi (ID 5) · Dama Real do Luar Carmesim (203)</h3>
+          <div class="pair">
+            <div class="stage bg-dark"><span>Base</span><img src="art/aoi_c1_0.webp" alt="Aoi Base" /></div>
+            <div class="stage bg-dark"><span>Secreta 203</span><img src="art/aoi_secret_203.webp" alt="Aoi Secreta 203" /></div>
+          </div>
+          <p class="warn">Observação mantida do Lote 3: arte 203 aguarda aprovação visual (detalhe de alabarda cruzada).</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Mesa de Teste de Áudio (Trilha Orquestral Original JRPG &amp; SFX)</h2>
+      <p class="lead">7 temas orquestrais originais (cordas, metais com vibrato, coro atmosférico, harpa cristalina e tímpanos/caixa com forma A/B de 16 compassos) + 13 efeitos sonoros distintos via Web Audio API.</p>
+      <div class="card">
+        <div class="sliders">
+          <label>Volume Música <input id="mvSlider" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
+          <label>Volume Efeitos <input id="svSlider" type="range" min="0" max="1" step="0.05" value="0.85" /></label>
+          <button id="stopMusicBtn">⏹ Parar Trilha</button>
+        </div>
+        <h3>Trilhas Musicais</h3>
+        <div class="audio-grid" id="themeBtns"></div>
+        <h3>Efeitos Sonoros (Combate &amp; Interface)</h3>
+        <div class="audio-grid" id="sfxBtns"></div>
+        <p id="audioStatus" class="lead" style="margin:6px 0 0;">Status: pronto para reproduzir.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>Guardiões do Cristal · Lote 4 — Galeria de Aprovação Completa. Todos os sistemas existentes preservados.</footer>
+
+  <script>
+    // Transparency lab controls
+    document.querySelectorAll(".bg-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".bg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const cls = btn.dataset.bg;
+        document.querySelectorAll("section:nth-of-type(2) .stage").forEach(st => {
+          st.classList.remove("bg-check", "bg-dark", "bg-light", "bg-forest");
+          st.classList.add(cls);
+        });
+      };
+    });
+    document.getElementById("zoomRange").oninput = (e) => {
+      document.documentElement.style.setProperty("--zoom", e.target.value);
+      document.getElementById("zoomLbl").textContent = Number(e.target.value).toFixed(1) + "x";
+    };
+
+    // Live Combat Animation Demo Canvas
+    const FAM_ART = {
+      espadachim: { src: "art/ren_c1_0.webp", col: "#ff6a6a", label: "Ren · Espadachim" },
+      assassino: { src: "art/kira_c1_0.webp", col: "#c985ff", label: "Kira · Assassino" },
+      arqueiro: { src: "art/lia_alt_304.webp", col: "#88c9ff", label: "Lia Alt 304 · Arqueira" },
+      mago: { src: "art/sora_c1_0.webp", col: "#7ce6ff", label: "Sora · Maga" },
+      dragao: { src: "art/draka_c1_0.webp", col: "#ff8c42", label: "Draka · Dragão" },
+      invocador: { src: "art/juno_c1_0.webp", col: "#ff6ea0", label: "Juno · Invocadora" },
+      neko: { src: "art/mika_c1_0.webp", col: "#ffaa52", label: "Mika · Neko" },
+      corpo: { src: "art/processed/noa_c2_0_transparent.webp", col: "#cbdfff", label: "Noa · Guardiã" },
+    };
+    const famImgs = {};
+    Object.keys(FAM_ART).forEach(k => {
+      const im = new Image();
+      im.src = FAM_ART[k].src;
+      famImgs[k] = im;
+    });
+    let curFam = "espadachim", atkT = -1, specT = -1, recoilX = 0, enemyFlash = 0, lowVfx = false;
+    const rings = [], particles = [];
+    const cv = document.getElementById("animDemo"), ctx = cv.getContext("2d");
+
+    document.querySelectorAll(".fam-btn").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll(".fam-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        curFam = b.dataset.fam;
+        atkT = 0;
+      };
+    });
+    function spawnDemoHit(isSpec) {
+      const col = FAM_ART[curFam].col;
+      recoilX = isSpec ? 26 : 12;
+      enemyFlash = 1;
+      rings.push({ x: 610, y: 155, r: isSpec ? 86 : 42, col, t: 0, dur: isSpec ? 0.5 : 0.3 });
+      const n = lowVfx ? 4 : (isSpec ? 24 : 10);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 60 + Math.random() * (isSpec ? 180 : 100);
+        particles.push({ x: 610, y: 155, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, t: 0, dur: 0.45 });
+      }
+      if (typeof ensureAudio === "function" && typeof playUiSfx === "function") {
+        ensureAudio();
+        const sfxMap = { espadachim: "sword", arqueiro: "bow", mago: "magic", dragao: "explosion", invocador: "summon", neko: "sword", corpo: "hit" };
+        playUiSfx(isSpec ? "explosion" : sfxMap[curFam]);
+      }
+    }
+    document.getElementById("btnNormalAtk").onclick = () => { atkT = 0; specT = -1; spawnDemoHit(false); };
+    document.getElementById("btnSpecialAtk").onclick = () => { specT = 0; atkT = -1; spawnDemoHit(true); };
+    document.getElementById("btnLowVfx").onclick = (e) => {
+      lowVfx = !lowVfx;
+      e.target.textContent = "Modo Efeitos Reduzidos: " + (lowVfx ? "On" : "Off");
+      e.target.classList.toggle("active", lowVfx);
+    };
+
+    let lastNow = performance.now();
+    function tickDemo(now) {
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+      const t = now / 1000;
+      if (atkT >= 0) { atkT += dt; if (atkT > 0.45) atkT = -1; }
+      if (specT >= 0) { specT += dt; if (specT > 0.85) specT = -1; }
+      recoilX *= 0.86;
+      enemyFlash = Math.max(0, enemyFlash - dt * 3);
+
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      // Ground lane
+      ctx.fillStyle = "rgba(180,145,95,0.28)";
+      ctx.fillRect(0, 212, 820, 68);
+      ctx.strokeStyle = "rgba(255,232,166,0.28)";
+      ctx.beginPath(); ctx.moveTo(0, 212); ctx.lineTo(820, 212); ctx.stroke();
+
+      const meta = FAM_ART[curFam];
+      const img = famImgs[curFam];
+      let hx = 210, hy = 224, rot = 0, sc = 1;
+      if (atkT >= 0) {
+        const p = atkT / 0.45, s = Math.sin(p * Math.PI);
+        if (curFam === "espadachim" || curFam === "corpo") { hx += s * 160; rot = s * 0.22; }
+        else if (curFam === "arqueiro") { hx -= s * 18; rot = -s * 0.1; }
+        else if (curFam === "neko") { hx += s * 140; hy -= Math.abs(Math.sin(p * Math.PI * 2)) * 28; }
+        else { hy -= s * 22; sc = 1 + s * 0.1; }
+      }
+      if (specT >= 0) {
+        const p = specT / 0.85, s = Math.sin(p * Math.PI);
+        hy -= s * 36; sc = 1 + s * 0.16;
+        // Ground casting sigil
+        ctx.save();
+        ctx.strokeStyle = meta.col;
+        ctx.globalAlpha = s * 0.9;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(hx, 224, 58 + s * 36, 18 + s * 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Hero draw
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.scale(1, 1 + Math.sin(t * 3) * 0.025);
+      ctx.rotate(rot);
+      if (img && img.naturalWidth) {
+        const dh = 158 * sc, dw = (img.naturalWidth / img.naturalHeight) * dh;
+        ctx.drawImage(img, -dw / 2, -dh, dw, dh);
+      }
+      ctx.restore();
+
+      // Projectile / Slash overlay
+      if (atkT >= 0 || specT >= 0) {
+        const p = atkT >= 0 ? atkT / 0.45 : specT / 0.85;
+        ctx.save();
+        ctx.strokeStyle = meta.col;
+        ctx.lineWidth = specT >= 0 ? 7 : 4;
+        if (!lowVfx) { ctx.shadowBlur = 14; ctx.shadowColor = meta.col; }
+        if (curFam === "espadachim" || curFam === "neko" || curFam === "corpo") {
+          ctx.beginPath();
+          ctx.arc(570, 155, 62, -1.5 + p * 2.4, 0.2 + p * 2.4);
+          ctx.stroke();
+        } else {
+          const px = 250 + p * 360;
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(px, 155, specT >= 0 ? 15 : 8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = meta.col;
+          ctx.beginPath(); ctx.moveTo(px - 44, 155); ctx.lineTo(px, 155); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Target dummy enemy with visual hit-recoil & flash
+      const ex = 610 + recoilX, ey = 166;
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.fillStyle = enemyFlash > 0.2 ? "#ffffff" : "#5e2b4d";
+      ctx.strokeStyle = "#d9a2ff";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(-28, -42, 56, 86, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffd86b";
+      ctx.beginPath(); ctx.arc(-10, -10, 5, 0, 7); ctx.arc(10, -10, 5, 0, 7); ctx.fill();
+      ctx.restore();
+
+      // Shockwave rings
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i]; r.t += dt;
+        const p = r.t / r.dur;
+        if (p >= 1) { rings.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = 1 - p;
+        ctx.strokeStyle = r.col;
+        ctx.lineWidth = 5 * (1 - p * 0.6);
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.r * (0.2 + p * 0.9), 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.t += dt;
+        if (pt.t >= pt.dur) { particles.splice(i, 1); continue; }
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+        ctx.globalAlpha = 1 - pt.t / pt.dur;
+        ctx.fillStyle = pt.col;
+        ctx.fillRect(pt.x, pt.y, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#ffe8a6";
+      ctx.font = "600 13px system-ui, sans-serif";
+      ctx.fillText(meta.label + "  |  Família: " + curFam, 16, 26);
+      requestAnimationFrame(tickDemo);
+    }
+    requestAnimationFrame(tickDemo);
+
+    // Standalone audio preview reusing exact Lote 4 JRPG themes & SFX
+    var AC = null, MG = null, cfg = { mv: 0.7, sv: 0.85, mus: 1, sfx: 1 }, mute = false, last_ = {};
+  </script>
+  <script src="js/music.js"></script>
+  <script src="js/audio.js"></script>
+  <script>
+    function ensureAudio() {
+      sound();
+      cfg.mv = parseFloat(document.getElementById("mvSlider").value);
+      cfg.sv = parseFloat(document.getElementById("svSlider").value);
+      gains();
+    }
+    document.getElementById("mvSlider").oninput = (e) => { cfg.mv = parseFloat(e.target.value); gains(); };
+    document.getElementById("svSlider").oninput = (e) => { cfg.sv = parseFloat(e.target.value); gains(); };
+    document.getElementById("stopMusicBtn").onclick = () => {
+      stopMusic();
+      document.querySelectorAll("#themeBtns button").forEach(b => b.classList.remove("active"));
+      document.getElementById("audioStatus").textContent = "Status: trilha parada.";
+    };
+    const themes = [
+      ["menu", "Menu / Cidadela"],
+      ["encyclopedia", "Enciclopédia"],
+      ["battle", "Batalha"],
+      ["boss", "Chefe"],
+      ["summon", "Roleta / Invocação"],
+      ["victory", "Vitória"],
+      ["defeat", "Derrota"],
+    ];
+    const tb = document.getElementById("themeBtns");
+    themes.forEach(([id, label]) => {
+      const b = document.createElement("button");
+      b.textContent = "♪ " + label;
+      b.onclick = () => {
+        ensureAudio();
+        setMusicTheme(id, true);
+        document.querySelectorAll("#themeBtns button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        document.getElementById("audioStatus").textContent = "Tocando tema: " + label;
+      };
+      tb.appendChild(b);
+    });
+    const sfxList = ["sword", "bow", "pistol", "magic", "explosion", "summon", "hit", "dodge", "menu", "select", "equip", "unlock", "secret"];
+    const sb = document.getElementById("sfxBtns");
+    sfxList.forEach(kind => {
+      const b = document.createElement("button");
+      b.textContent = "✦ " + kind;
+      b.onclick = () => {
+        ensureAudio();
+        playUiSfx(kind);
+        document.getElementById("audioStatus").textContent = "Efeito reproduzido: " + kind;
+      };
+      sb.appendChild(b);
+    });
+  </script>
+</body>
+</html>

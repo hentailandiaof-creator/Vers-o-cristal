@@ -1,153 +1,120 @@
+// Guardiões do Cristal V15 — Rebirth: 7 Arenas Pintadas Exclusivas por Região (sem reutilizar 1 mapa verde tingido!)
 var bg = document.createElement("canvas");
 bg.width = 800;
 bg.height = 450;
+
+var V15_STAGE_BACKDROPS = {
+  0: "art/v15/stages/stage_forest.webp",
+  1: "art/v15/stages/stage_ruins_desert.webp",
+  2: "art/v15/stages/stage_frost.webp",
+  3: "art/v15/stages/stage_volcano.webp",
+  4: "art/v15/stages/stage_abyss.webp",
+  5: "art/v15/stages/stage_sanctuary.webp",
+  6: "art/v15/stages/stage_abyss.webp",
+  7: "art/v15/stages/stage_swamp.webp",
+  8: "art/v15/stages/stage_ruins_desert.webp",
+  9: "art/v15/stages/stage_sanctuary.webp",
+  10: "art/v15/stages/stage_sanctuary.webp",
+  11: "art/v15/stages/stage_forest.webp",
+  12: "art/v15/stages/stage_frost.webp",
+  13: "art/v15/stages/stage_volcano.webp",
+  14: "art/v15/stages/stage_abyss.webp",
+};
+
+var _stageImgCache = {};
+function getStageBackdropUrl(stageL) {
+  return V15_STAGE_BACKDROPS[stageL] || "art/v15/stages/stage_forest.webp";
+}
+
+function getStageBackdropImg(stageL, onLoadCb) {
+  var url = getStageBackdropUrl(stageL);
+  if (!_stageImgCache[url]) {
+    var im = new Image();
+    im.onload = function () {
+      if (typeof onLoadCb === "function") onLoadCb();
+      else if (typeof makeBg === "function") makeBg();
+    };
+    im.src = url;
+    _stageImgCache[url] = im;
+  }
+  return _stageImgCache[url];
+}
+
 function makeBg() {
   trees = [];
-  var o = g;
-  g = bg.getContext("2d");
-  var r = 7;
-  function R(m) {
-    r = (r * 16807) % 2147483647;
-    return r % m;
-  }
-  var gr = g.createLinearGradient(0, 0, 800, 450);
-  gr.addColorStop(0, "#5fae6c");
-  gr.addColorStop(1, "#336b58");
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 800, 450);
-  for (var i = 0; i < 700; i++) {
-    var x = R(800),
-      y = R(450);
-    line(x, y, x + R(5) - 2, y - 4 - R(4), i % 2 ? "#77c27c" : "#2f6a4a", 2);
-  }
-  g.fillStyle = "#3d8fc4";
-  g.beginPath();
-  g.ellipse(730, 110, 55, 38, 0, 0, 7);
-  g.fill();
-  for (i = 0; i < 6; i++)
-    line(695 + R(60), 90 + R(40), 710 + R(60), 90 + R(40), "#bfe8ff", 2);
-  g.lineJoin = g.lineCap = "round";
-  [
-    ["#2b4a38", 48],
-    ["#8a6a47", 42],
-    ["#e9cf96", 34],
-  ].forEach(function (a) {
-    g.strokeStyle = a[0];
-    g.lineWidth = a[1];
-    g.beginPath();
-    path.forEach(function (p, i) {
-      g[i ? "lineTo" : "moveTo"](p[0], p[1]);
-    });
-    g.stroke();
+  var ctx = bg.getContext("2d");
+  var stageL = typeof L !== "undefined" ? L : 0;
+  var img = getStageBackdropImg(stageL, function () {
+    if (typeof L !== "undefined" && L === stageL) makeBg();
   });
-  for (i = 1; i < path.length; i++)
-    for (var j = 0; j < 14; j++) {
-      var a = path[i - 1],
-        b = path[i],
-        k = j / 14;
-      g.fillStyle = j % 2 ? "#cfae74" : "#fbe6b4";
-      g.fillRect(
-        a[0] + (b[0] - a[0]) * k + R(24) - 12,
-        a[1] + (b[1] - a[1]) * k + R(24) - 12,
-        4 + R(4),
-        3,
-      );
-    }
-  function far(x, y) {
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    // Cover-fit mantendo proporção da pintura regional
+    var iw = img.naturalWidth, ih = img.naturalHeight;
+    var sc = Math.max(800 / iw, 450 / ih);
+    var dw = iw * sc, dh = ih * sc;
+    ctx.drawImage(img, (800 - dw) / 2, (450 - dh) / 2, dw, dh);
+  } else {
+    var gr = ctx.createLinearGradient(0, 0, 800, 450);
+    gr.addColorStop(0, "#241942");
+    gr.addColorStop(1, "#100822");
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, 800, 450);
+  }
+
+  // Paleta tática da estrada por bioma (preservando legibilidade absoluta sobre a arte pintada)
+  var roadPal = [
+    ["rgba(20,40,26,0.58)", "#6f5637", "#d8be89", "#8ea67c"], // 0 floresta
+    ["rgba(72,48,22,0.55)", "#8d6839", "#e6c481", "#c9aa76"], // 1 ruínas/deserto
+    ["rgba(16,38,68,0.58)", "#426a99", "#b7e1ff", "#7fa8d4"], // 2 glacial
+    ["rgba(38,14,14,0.68)", "#54221c", "#a34a35", "#ff8440"], // 3 vulcão
+    ["rgba(22,10,48,0.65)", "#44206e", "#8e5fd1", "#c799ff"], // 4 abismo
+    ["rgba(64,34,58,0.48)", "#8c5c7a", "#f0d4e4", "#ffd96b"], // 5 santuário
+    ["rgba(14,22,52,0.62)", "#2d4c85", "#7ea8f0", "#7cf0ff"], // 6 infinito
+    ["rgba(20,34,14,0.65)", "#445424", "#8a9f4e", "#b5ff6b"], // 7 pântano
+    ["rgba(54,42,26,0.58)", "#785d3c", "#d6be90", "#bba278"], // 8 castelo/ruínas
+    ["rgba(40,58,88,0.48)", "#7a95bd", "#e0edff", "#ffd96b"], // 9 cidade celestial
+    ["rgba(32,20,62,0.55)", "#583c8a", "#bda3f0", "#ffd96b"], // 10 santuário do eco
+  ];
+  var rp = roadPal[stageL <= 10 ? stageL : { 11: 0, 12: 2, 13: 3, 14: 4 }[stageL] || 0] || roadPal[0];
+
+  if (typeof path !== "undefined" && path.length > 1) {
+    ctx.save();
+    ctx.lineJoin = ctx.lineCap = "round";
+    [
+      [rp[0], 46],
+      [rp[1], 38],
+      [rp[2], 30],
+    ].forEach(function (layer) {
+      ctx.strokeStyle = layer[0];
+      ctx.lineWidth = layer[1];
+      ctx.beginPath();
+      path.forEach(function (p, idx) {
+        ctx[idx ? "lineTo" : "moveTo"](p[0], p[1]);
+      });
+      ctx.stroke();
+    });
+    // Pedras e runas discretas nas bordas da estrada
+    var r = 13;
+    function R(m) { r = (r * 16807) % 2147483647; return r % m; }
     for (var i = 1; i < path.length; i++) {
-      var a = path[i - 1],
-        b = path[i];
-      if (
-        x > Math.min(a[0], b[0]) - 40 &&
-        x < Math.max(a[0], b[0]) + 40 &&
-        y > Math.min(a[1], b[1]) - 40 &&
-        y < Math.max(a[1], b[1]) + 40
-      )
-        return false;
+      var a0 = path[i - 1], a1 = path[i];
+      var len = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]);
+      if (!len) continue;
+      var ux = (a1[0] - a0[0]) / len, uy = (a1[1] - a0[1]) / len;
+      for (var j = 10; j < len; j += 24) {
+        var sd = (j % 48 < 24) ? 1 : -1;
+        ctx.fillStyle = rp[3];
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.arc(a0[0] + ux * j - uy * sd * 21, a0[1] + uy * j + ux * sd * 21, 2 + R(2), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-    return true;
+    ctx.globalAlpha = 1;
+    ctx.restore();
   }
-  for (i = 0; i < 260; i++) {
-    x = R(800);
-    y = 40 + R(400);
-    if (!far(x, y)) continue;
-    if (i % 5 == 0) {
-      trees.push([x, y]);
-    } else if (i % 5 == 1) circ(x, y, 4 + R(5), "#98a0b0");
-    else {
-      g.fillStyle = ["#ffd05a", "#ff8fc0", "#fff"][i % 3];
-      g.fillRect(x, y, 4, 4);
-    }
-  }
-  if (L) {
-    g.globalCompositeOperation = "color";
-    g.fillStyle = TH[L];
-    g.fillRect(0, 0, 800, 450);
-    g.globalCompositeOperation = "source-over";
-    if (L == 2) {
-      g.fillStyle = "#0a0a3055";
-      g.fillRect(0, 0, 800, 450);
-      for (i = 0; i < 120; i++) circ(R(800), R(450), 1 + R(2), "#fff");
-    }
-  }
-  for (i = 1; i < path.length; i++) {
-    var a0 = path[i - 1],
-      a1 = path[i],
-      len = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]),
-      ux = (a1[0] - a0[0]) / len,
-      uy = (a1[1] - a0[1]) / len;
-    for (j = 8; j < len; j += 17) {
-      var sd = j % 34 < 17 ? 1 : -1;
-      circ(
-        a0[0] + ux * j - uy * sd * 23,
-        a0[1] + uy * j + ux * sd * 23,
-        2.5 + R(3),
-        "#a8a8b8",
-      );
-    }
-  }
-  for (i = 0; i < 170; i++) {
-    x = 20 + R(760);
-    y = 45 + R(390);
-    if (!far(x, y)) continue;
-    var t = i % 6;
-    if (t < 2) {
-      circ(x - 6, y, 7, "#2a7a48");
-      circ(x + 6, y, 7, "#2a7a48");
-      circ(x, y - 4, 8, "#3c9a58");
-      g.fillStyle = "#f55";
-      g.fillRect(x - 4, y - 3, 3, 3);
-      g.fillRect(x + 5, y, 3, 3);
-    } else if (t == 2) {
-      g.fillStyle = "#eadfc8";
-      g.fillRect(x - 2, y, 4, 7);
-      g.fillStyle = "#d8443a";
-      g.beginPath();
-      g.arc(x, y, 7, 3.14, 6.28);
-      g.fill();
-      g.fillStyle = "#fff";
-      g.fillRect(x - 3, y - 4, 2, 2);
-    } else if (t == 3)
-      for (j = 0; j < 9; j++)
-        circ(
-          x + R(24) - 12,
-          y + R(18) - 9,
-          2,
-          ["#fff", "#ffd05a", "#ff8fc0", "#b9a0ff"][i % 4],
-        );
-    else if (t == 4 && i % 24 == 4) {
-      g.fillStyle = "#9aa0ae";
-      g.fillRect(x - 7, y - 24, 14, 30);
-      g.fillStyle = "#c4cad6";
-      g.fillRect(x - 10, y - 28, 20, 6);
-      g.fillRect(x - 10, y + 5, 20, 6);
-      line(x - 3, y - 20, x + 2, y - 4, "#555", 2);
-      circ(x + 14, y + 8, 6, "#8a909e");
-    } else if (t == 5 && i % 18 == 5) {
-      g.fillStyle = "#5a3a26";
-      for (j = 0; j < 3; j++) g.fillRect(x + j * 12, y - 8, 4, 16);
-      g.fillRect(x - 2, y - 4, 30, 4);
-    }
-  }
-  g = o;
 }
+
+window.V15_STAGE_BACKDROPS = V15_STAGE_BACKDROPS;
+window.getStageBackdropUrl = getStageBackdropUrl;

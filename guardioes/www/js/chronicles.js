@@ -41,16 +41,28 @@ const origins = [
 function portrait(k) {
   const p = document.createElement("button");
   p.className = "portrait";
-  p.setAttribute("aria-label", H[k].n);
+  const hero = H[k];
+  p.setAttribute("aria-label", hero ? hero.n : "#" + k);
   const image = document.createElement("span");
-  image.style.backgroundImage = `url(art/party${Math.floor(k / 12)}.webp)`;
-  image.style.backgroundPosition = `${((k % 4) * 100) / 3}% ${Math.floor((k % 12) / 4) * 50}%`;
-  if (k >= 36) {
-    image.style.backgroundSize = "200% 200%";
-    image.style.backgroundPosition =
-      (k % 2) * 100 + "% " + Math.floor((k - 36) / 2) * 100 + "%";
+  if (k >= 40 && hero) {
+    const rc = typeof getHeroRace === "function" ? getHeroRace(k) : null;
+    image.style.background = `radial-gradient(circle at 35% 30%, ${hero.col}, #1e103c 80%)`;
+    image.style.display = "inline-flex";
+    image.style.alignItems = "center";
+    image.style.justifyContent = "center";
+    image.style.color = hero.divine ? "#ffe478" : "#fff";
+    image.style.fontSize = "22px";
+    image.textContent = (rc && rc.icon) || (hero.divine ? "✺" : "✦");
+  } else {
+    image.style.backgroundImage = `url(art/party${Math.floor(k / 12)}.webp)`;
+    image.style.backgroundPosition = `${((k % 4) * 100) / 3}% ${Math.floor((k % 12) / 4) * 50}%`;
+    if (k >= 36) {
+      image.style.backgroundSize = "200% 200%";
+      image.style.backgroundPosition =
+        (k % 2) * 100 + "% " + Math.floor((k - 36) / 2) * 100 + "%";
+    }
   }
-  p.append(image, H[k].n);
+  p.append(image, hero ? hero.n : "#" + k);
   return p;
 }
 function mastery(k) {

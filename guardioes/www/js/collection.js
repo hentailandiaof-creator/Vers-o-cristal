@@ -59,12 +59,15 @@ function config() {
       ["voz", "Vozes", 1],
       ["cam2", "Câmera inclinada", 0],
       ["st", "Estatísticas", 1],
+      ["low", "Efeitos reduzidos", 0],
     ].map(function (o) {
       var on = cfg[o[0]] == null ? o[2] : cfg[o[0]];
       return [
         o[1] + ": " + (on ? "ligado" : "desligado"),
         function () {
           cfg[o[0]] = on ? 0 : 1;
+          if (o[0] === "low") cfg.quality = cfg.low ? 0 : 2;
+          if (typeof gains === "function") gains();
           save();
           config();
         },
@@ -81,15 +84,53 @@ function config() {
     };
   });
 }
+var _faceImgCache = {};
+function getFacePortraitUrl(k) {
+  var skId = (typeof eqs !== "undefined" && eqs[k]) || 0;
+  if (skId && typeof SKIN_PORTRAIT_ART !== "undefined" && SKIN_PORTRAIT_ART[skId]) {
+    return SKIN_PORTRAIT_ART[skId];
+  }
+  if (typeof PORTRAIT_ART !== "undefined" && PORTRAIT_ART[k]) {
+    return PORTRAIT_ART[k];
+  }
+  if (typeof ART !== "undefined" && ART[k]) return ART[k];
+  return "";
+}
 function face(k, w, ht, sc) {
   var c = document.createElement("canvas");
   c.width = w;
   c.height = ht;
+  var ctx = c.getContext("2d");
+  var url = getFacePortraitUrl(k);
+  if (url) {
+    var drawImg = function (img) {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      ctx.clearRect(0, 0, w, ht);
+      var iw = img.naturalWidth, ih = img.naturalHeight;
+      var s = Math.max(w / iw, ht / ih);
+      var dw = iw * s, dh = ih * s;
+      ctx.drawImage(img, (w - dw) / 2, (ht - dh) * 0.16, dw, dh);
+    };
+    if (_faceImgCache[url] && _faceImgCache[url].complete && _faceImgCache[url].naturalWidth) {
+      drawImg(_faceImgCache[url]);
+      return c;
+    }
+    var im = _faceImgCache[url];
+    if (!im) {
+      im = new Image();
+      im.src = url;
+      _faceImgCache[url] = im;
+    }
+    im.addEventListener("load", function () { drawImg(im); }, { once: true });
+  }
+  // Draw chibi fallback immediately until portrait loads (or for heroes without bespoke art yet)
   var o = g;
-  g = c.getContext("2d");
+  g = ctx;
+  g.save();
   g.translate(w / 2, ht / 2 - 4);
   g.scale(sc, sc);
   chibi({ k: k, x: 0, y: 0, l: 0 });
+  g.restore();
   g = o;
   return c;
 }
@@ -104,7 +145,10 @@ function squad() {
             function () {
               inG = false;
               M.style.display = "none";
-              S.pick = null;
+              if (typeof S !== "undefined" && S) {
+                S.pause = typeof wasP !== "undefined" ? !!wasP : false;
+                S.pick = null;
+              }
               P.key = null;
               ui();
             },
@@ -224,8 +268,11 @@ function detail(k) {
           (eqs[k] ? skin(k, eqs[k])[0] : "Original"),
         function () {
           var l = skinlist(k);
-          eqs[k] = l[(l.indexOf(eqs[k] || 0) + 1) % l.length];
-          localStorage.setItem("eqs", JSON.stringify(eqs));
+          var nextSid = l[(l.indexOf(eqs[k] || 0) + 1) % l.length];
+          var res = typeof equipSkin === "function" ? equipSkin(k, nextSid) : { ok: false };
+          if (!res.ok && typeof piraToast === "function") {
+            piraToast(res.reason || "Skin bloqueada.");
+          }
           detail(k);
         },
       ],
@@ -241,6 +288,12 @@ function detail(k) {
           equip(k);
         },
       ],
+      [
+        "📖 Enciclopédia",
+        function () {
+          if (typeof openEncyclopedia === "function") openEncyclopedia(k);
+        },
+      ],
       ["⬅ Voltar", album],
     ],
   );
@@ -254,6 +307,34 @@ function detail(k) {
   c.style.touchAction = "none";
   function r() {
     var t = performance.now() / 1000;
+    var eqId = eqs[k] || 0;
+    var ci = typeof customSkinInfo === "function" ? customSkinInfo(eqId) : null;
+    var isCustomSkin = !!(ci && ci.heroId === k);
+    var cs =
+      (eqId === 0 || isCustomSkin) && typeof customSpr === "function"
+        ? customSpr(k, eqId)
+        : null;
+    if (cs && cs.b && cs.b.naturalWidth) {
+      cx.clearRect(0, 0, c.width, c.height);
+      var gr = cx.createRadialGradient(300, 380, 40, 300, 380, 340);
+      gr.addColorStop(0, isCustomSkin ? (ci.glow || ci.accent || "#4cf") + "55" : "#4cf3");
+      gr.addColorStop(1, "rgba(8,14,35,0)");
+      cx.fillStyle = gr;
+      cx.fillRect(0, 0, c.width, c.height);
+      var bob = Math.sin(t * 2.1) * 7;
+      var tilt = auto ? Math.sin(t * 0.7) * 0.03 : an * 0.06;
+      var cw = cs.b.naturalWidth,
+        ch = cs.b.naturalHeight,
+        scale = Math.min(540 / cw, 700 / ch),
+        dw = cw * scale,
+        dh = ch * scale;
+      cx.save();
+      cx.translate(300, 400 + bob);
+      cx.rotate(tilt);
+      cx.drawImage(cs.b, -dw / 2, -dh / 2, dw, dh);
+      cx.restore();
+      return;
+    }
     illu(cx, k, auto ? Math.sin(t * 0.7) * 0.75 : an, t);
   }
   (function turn() {

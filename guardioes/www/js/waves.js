@@ -60,11 +60,12 @@ function spawn(k, boss) {
   if (L == 9) e.v *= 1.18;
   if (boss) {
     e.arrival = S.t;
-    h = [900, 2500, 5500][boss - 1] * Math.pow(1.05, Math.max(0, w - 15));
+    var bhList = [900, 2500, 5500, 7200];
+    h = (bhList[Math.max(0, Math.min(3, boss - 1))] || 2500) * Math.pow(1.05, Math.max(0, w - 15));
     e.boss = boss;
-    e.v = 28;
-    e.rad = 24;
-    e.gold = 100;
+    e.v = boss === 4 ? 26 : 28;
+    e.rad = boss >= 3 ? 27 : 24;
+    e.gold = boss === 4 ? 180 : 100;
   }
   e.hp = e.max = h;
   S.E.push(e);
@@ -126,34 +127,42 @@ function next() {
     };
   }
   if (w % 5 == 0) {
-    var i3 = (w / 5 - 1) % 3,
-      t0 = S.T[0] ? H[S.T[0].k].n : "Ren";
-    S.say = {
-      t: 4,
-      a: [
-        "Devoradora: Esse cristal tem um cheiro delicioso...",
-        "Rainha do Enxame: Meus filhos, avancem!",
-        "Titã Carmesim: Ajoelhem-se, pequenas guardiãs!",
-      ][i3],
-      b:
-        t0 +
-        ": " +
-        [
-          "Vai ter que passar por nós primeiro!",
-          "Foquem na grandona, os pequenos depois!",
-          "Guardiãs não se ajoelham. Ataquem!",
-        ][i3],
-    };
-  }
-  if (L == 6 && w > best) {
-    best = w;
-    save();
-    if (w == 100)
+    var stageNar = (typeof STAGE_NARRATIVES !== "undefined" && STAGE_NARRATIVES[L]) || null;
+    var bossIdForWave = (w === W && stageNar && stageNar.bossId) ? stageNar.bossId : (((w / 5 - 1) % 4) + 1);
+    var t0 = S.T[0] && H[S.T[0].k] ? H[S.T[0].k].n : "Ren";
+    if (typeof showBossEntrance === "function") {
+      showBossEntrance(bossIdForWave, t0);
+    } else {
       S.say = {
-        t: 6,
-        a: "Segredo liberado!",
-        b: "Astraea entrou para as Guardiãs.",
+        t: 4,
+        a: ["", "Devorador", "Rainha do Enxame", "Titã Carmesim", "Soberana do Eclipse"][bossIdForWave],
+        b: t0 + ": " + (typeof bi === "function" ? bi("Guardiãs, firmem posição!", "Guardians, hold the line!") : "Guardiãs, firmem posição!"),
       };
+    }
+    S._waveBossId = bossIdForWave;
+  }
+  if (L == 6) {
+    if (typeof recordInfiniteProgress === "function") {
+      recordInfiniteProgress(w, w % 10 === 0);
+    }
+    if (w > best) {
+      best = w;
+      save();
+      if (w == 100)
+        S.say = {
+          t: 6,
+          a: "Segredo liberado!",
+          b: "Astraea entrou para as Guardiãs.",
+        };
+    }
+    if (w % 10 === 0 && typeof INF_BOSS_NAMES !== "undefined") {
+      var bn = INF_BOSS_NAMES[Math.floor(w / 10 - 1) % INF_BOSS_NAMES.length];
+      S.say = {
+        t: 4.5,
+        a: "∞ Chefe do Infinito: " + bn,
+        b: "Onda " + w + " — Materiais temporais dobrados ao derrotá-lo!",
+      };
+    }
   }
   for (var i = 0; i < Math.min(30, 8 + w); i++) {
     var pool = [
@@ -164,8 +173,16 @@ function next() {
       k = pool[i % Math.min(pool.length, 1 + Math.ceil(w / 2))];
     S.q.push([k]);
   }
-  if (w % 5 == 0) S.q.push([0, ((w / 5 - 1) % 3) + 1]);
+  if (S.raid && w === W) {
+    S.q.push(["raidBoss", 3]);
+    if (typeof setMusicTheme === "function") setMusicTheme("boss");
+  } else if (w % 5 == 0) {
+    var spawnBossId = S._waveBossId || (((w / 5 - 1) % 4) + 1);
+    S._waveBossId = 0;
+    S.q.push([0, spawnBossId]);
+    if (typeof setMusicTheme === "function") setMusicTheme(L === 6 ? "infinite" : "boss");
+  }
   S.sn = 0;
   S.wait = 5;
-  ui();
+  S._uiDirty = true;
 }

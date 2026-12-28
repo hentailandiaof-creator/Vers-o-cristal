@@ -1,0 +1,246 @@
+// Guardiões do Cristal V15 — Rebirth: Sistema Centralizado de Internacionalização (PT-BR / EN)
+(function () {
+  var DICT = {
+    pt: {
+      gameTitle: "Guardiões do Cristal V15 — Rebirth",
+      play: "JOGAR",
+      castle: "Castelo",
+      events: "Eventos",
+      team: "Equipe",
+      gallery: "Galeria",
+      inventory: "Inventário",
+      story: "História",
+      shop: "Loja",
+      roulette: "Roleta",
+      rewards: "Recompensas",
+      missions: "Missões",
+      infinite: "Infinito",
+      raids: "Raids",
+      sanctuary: "Santuário",
+      skins: "Skins",
+      settings: "Configurações",
+      notifications: "Notificações",
+      back: "Voltar",
+      close: "Fechar",
+      cancel: "Cancelar",
+      confirm: "Confirmar",
+      continueGame: "Continuar",
+      restart: "Reiniciar",
+      exitBattle: "Sair da Batalha",
+      nextWave: "Próx. Onda",
+      speed: "Vel.",
+      wave: "Onda",
+      paused: "Pausado",
+      ready: "Pronta para usar",
+      charging: "Recarga",
+      energy: "Energia",
+      ultReady: "ENERGIA 100% · PRONTA!",
+      upgrade: "Melhorar",
+      sell: "Vender",
+      locked: "Bloqueada",
+      unlocked: "Desbloqueada",
+      equipped: "Equipada",
+      equip: "Equipar",
+      unequip: "Desequipar",
+      owned: "Possuído",
+      buy: "Comprar",
+      cannotEquipLocked: "Bloqueada — Não Pode Equipar",
+      preview: "Prévia",
+      introTitle: "A Origem dos Cinco Cristais",
+      introReplay: "Assistir Abertura",
+      introSkip: "Pular",
+      introNext: "Avançar",
+      introDone: "Entrar na Cidadela",
+      introAudioOn: "Som: ON",
+      introAudioOff: "Som: OFF",
+      victoryTitle: "Vitória da Missão!",
+      defeatTitle: "O Cristal Se Partiu",
+      bossDefeated: "Chefe Derrotado",
+      discovery: "Descoberta Importante",
+      nextDestination: "Próximo Destino",
+      whyNext: "Motivo da Jornada",
+      continueCampaign: "Próximo Capítulo",
+      retry: "Tentar de Novo",
+      shopTitle: "Arsenal dos Guardiões",
+      shopSub: "Use moedas do Infinito e Fragmentos de Skin para equipar suas heroínas",
+      tabAll: "Todos",
+      tabFunctional: "Equipamentos",
+      tabRelic: "Relíquias",
+      tabArtifact: "Artefatos",
+      tabAccessory: "Acessórios",
+      tabCosmetic: "Cosméticos",
+      tabProgress: "Progressão",
+      tabFragments: "Fragmentos",
+      tabExclusive: "★ 3 Exclusivas",
+      fragmentsLabel: "Fragmentos",
+      fragConverted: "Skin duplicada convertida em fragmentos!",
+      insufficientFrag: "Fragmentos insuficientes.",
+      insufficientFunds: "Recursos insuficientes.",
+      alreadyOwned: "Você já possui este item.",
+      notCompatible: "Incompatível com esta heroína.",
+      buyConfirmTitle: "Confirmar Compra",
+      teamTitle: "Equipe de Guardiãs",
+      teamSub: "Selecione até 6 heroínas desbloqueadas para a formação",
+      notifTitle: "Central de Notificações",
+      notifMarkAll: "Marcar todas como lidas",
+      notifEmpty: "Nenhuma notificação nesta categoria.",
+      langLabel: "Idioma",
+      langPt: "Português (BR)",
+      langEn: "English",
+      settingsTitle: "Configurações do Sistema",
+      tabGeneral: "Geral",
+      tabAudio: "Áudio",
+      tabGraphics: "Gráficos",
+      tabControls: "Controles",
+      tabAccess: "Acessibilidade",
+      tabData: "Dados",
+      tabAbout: "Sobre",
+      resetCfgOnly: "Redefinir Apenas Configurações",
+      resetCfgDone: "Configurações restauradas. Progresso preservado.",
+      special: "Habilidade",
+      ultimate: "Suprema",
+      bossAlert: "CHEGADA DE CHEFE",
+    },
+    en: {
+      gameTitle: "Crystal Guardians V15 — Rebirth",
+      play: "PLAY",
+      castle: "Castle",
+      events: "Events",
+      team: "Squad",
+      gallery: "Gallery",
+      inventory: "Inventory",
+      story: "Story",
+      shop: "Shop",
+      roulette: "Roulette",
+      rewards: "Rewards",
+      missions: "Missions",
+      infinite: "Endless",
+      raids: "Raids",
+      sanctuary: "Sanctuary",
+      skins: "Skins",
+      settings: "Settings",
+      notifications: "Notifications",
+      back: "Back",
+      close: "Close",
+      cancel: "Cancel",
+      confirm: "Confirm",
+      continueGame: "Resume",
+      restart: "Restart",
+      exitBattle: "Leave Battle",
+      nextWave: "Next Wave",
+      speed: "Spd",
+      wave: "Wave",
+      paused: "Paused",
+      ready: "Ready to cast",
+      charging: "Cooldown",
+      energy: "Energy",
+      ultReady: "ENERGY 100% · READY!",
+      upgrade: "Upgrade",
+      sell: "Sell",
+      locked: "Locked",
+      unlocked: "Unlocked",
+      equipped: "Equipped",
+      equip: "Equip",
+      unequip: "Unequip",
+      owned: "Owned",
+      buy: "Buy",
+      cannotEquipLocked: "Locked — Cannot Equip",
+      preview: "Preview",
+      introTitle: "Origin of the Five Crystals",
+      introReplay: "Watch Intro",
+      introSkip: "Skip",
+      introNext: "Next",
+      introDone: "Enter Citadel",
+      introAudioOn: "Audio: ON",
+      introAudioOff: "Audio: OFF",
+      victoryTitle: "Mission Victory!",
+      defeatTitle: "The Crystal Shattered",
+      bossDefeated: "Defeated Boss",
+      discovery: "Key Discovery",
+      nextDestination: "Next Destination",
+      whyNext: "Why We March",
+      continueCampaign: "Next Chapter",
+      retry: "Retry",
+      shopTitle: "Guardians' Armory",
+      shopSub: "Use Endless currencies and Skin Fragments to empower your heroines",
+      tabAll: "All",
+      tabFunctional: "Gear",
+      tabRelic: "Relics",
+      tabArtifact: "Artifacts",
+      tabAccessory: "Accessories",
+      tabCosmetic: "Cosmetics",
+      tabProgress: "Progression",
+      tabFragments: "Fragments",
+      tabExclusive: "★ 3 Exclusive",
+      fragmentsLabel: "Fragments",
+      fragConverted: "Duplicate skin converted to fragments!",
+      insufficientFrag: "Not enough fragments.",
+      insufficientFunds: "Not enough currency.",
+      alreadyOwned: "You already own this item.",
+      notCompatible: "Not compatible with this heroine.",
+      buyConfirmTitle: "Confirm Purchase",
+      teamTitle: "Guardian Squad",
+      teamSub: "Select up to 6 unlocked heroines for your formation",
+      notifTitle: "Notification Center",
+      notifMarkAll: "Mark all as read",
+      notifEmpty: "No notifications in this category.",
+      langLabel: "Language",
+      langPt: "Português (BR)",
+      langEn: "English",
+      settingsTitle: "System Settings",
+      tabGeneral: "General",
+      tabAudio: "Audio",
+      tabGraphics: "Graphics",
+      tabControls: "Controls",
+      tabAccess: "Accessibility",
+      tabData: "Data",
+      tabAbout: "About",
+      resetCfgOnly: "Reset Settings Only",
+      resetCfgDone: "Settings restored. Game progress preserved.",
+      special: "Skill",
+      ultimate: "Ultimate",
+      bossAlert: "BOSS ARRIVAL",
+    },
+  };
+
+  function getLang() {
+    var l = (typeof cfg !== "undefined" && cfg && cfg.lang) || localStorage.getItem("v15_lang") || "pt";
+    return l === "en" ? "en" : "pt";
+  }
+
+  function setLang(lang, rerenderFn) {
+    var next = lang === "en" ? "en" : "pt";
+    if (typeof cfg !== "undefined" && cfg) cfg.lang = next;
+    localStorage.setItem("v15_lang", next);
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.lang = next === "en" ? "en" : "pt-BR";
+    }
+    if (typeof save === "function") save();
+    if (typeof rerenderFn === "function") rerenderFn();
+    return next;
+  }
+
+  function t(key, fallback) {
+    var lang = getLang();
+    var tbl = DICT[lang] || DICT.pt;
+    if (Object.prototype.hasOwnProperty.call(tbl, key)) return tbl[key];
+    if (Object.prototype.hasOwnProperty.call(DICT.pt, key)) return DICT.pt[key];
+    return fallback != null ? fallback : key;
+  }
+
+  // Automatic helper for bilingual strings {pt, en}
+  function bi(ptStr, enStr) {
+    return getLang() === "en" ? (enStr || ptStr) : ptStr;
+  }
+
+  // Sync HTML lang on load
+  if (typeof document !== "undefined" && document.documentElement) {
+    document.documentElement.lang = getLang() === "en" ? "en" : "pt-BR";
+  }
+
+  window.V15_I18N_DICT = DICT;
+  window.getLang = getLang;
+  window.setLang = setLang;
+  window.t = t;
+  window.bi = bi;
+})();

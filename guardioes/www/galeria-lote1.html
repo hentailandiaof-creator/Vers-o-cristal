@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Guardiões do Cristal — Galeria de Aprovação (Lote 1)</title>
+    <style>
+      :root {
+        --bg: #0c1022;
+        --panel: #151b35;
+        --panel-2: #1c2447;
+        --border: #2f3b6e;
+        --gold: #f0c048;
+        --gold-soft: #ffe28a;
+        --text: #eef2ff;
+        --muted: #a6b2d8;
+        --ref: #4cc9f0;
+        --new: #52e59f;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: radial-gradient(circle at top, #1b2246 0%, var(--bg) 60%);
+        color: var(--text);
+        font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        min-height: 100vh;
+        padding: 20px;
+      }
+      header {
+        max-width: 1440px;
+        margin: 0 auto 18px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 16px 20px;
+        background: rgba(21, 27, 53, 0.92);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+      }
+      .title h1 {
+        font-size: 20px;
+        color: var(--gold-soft);
+        letter-spacing: 0.4px;
+      }
+      .title p {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 2px;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      button,
+      a.btn {
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        color: var(--text);
+        padding: 7px 12px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 12.5px;
+        text-decoration: none;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      button:hover,
+      a.btn:hover {
+        border-color: var(--gold);
+      }
+      button.active {
+        background: var(--gold);
+        color: #19122d;
+        border-color: var(--gold);
+      }
+      .section {
+        max-width: 1440px;
+        margin: 0 auto 22px;
+      }
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding: 0 4px;
+      }
+      .section-head h2 {
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 14px;
+      }
+      .grid.refs {
+        grid-template-columns: repeat(3, minmax(220px, 1fr));
+      }
+      .grid.batch {
+        grid-template-columns: repeat(4, minmax(220px, 1fr));
+      }
+      @media (max-width: 980px) {
+        .grid.refs,
+        .grid.batch {
+          grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        }
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.15s, border-color 0.15s;
+        cursor: pointer;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+        border-color: var(--gold);
+      }
+      .stage {
+        position: relative;
+        aspect-ratio: 2 / 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        overflow: hidden;
+      }
+      .bg-checker .stage {
+        background-image: linear-gradient(45deg, #252b44 25%, transparent 25%),
+          linear-gradient(-45deg, #252b44 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #252b44 75%),
+          linear-gradient(-45deg, transparent 75%, #252b44 75%);
+        background-size: 20px 20px;
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+        background-color: #191e33;
+      }
+      .bg-dark .stage {
+        background: radial-gradient(circle at 50% 40%, #242d56 0%, #0e1328 100%);
+      }
+      .bg-gray .stage {
+        background: #737780;
+      }
+      .bg-light .stage {
+        background: #f2f4f8;
+      }
+      .stage img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+      }
+      .badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+      }
+      .badge.ref {
+        background: rgba(16, 40, 62, 0.92);
+        color: var(--ref);
+        border: 1px solid rgba(76, 201, 240, 0.5);
+      }
+      .badge.new {
+        background: rgba(15, 52, 40, 0.92);
+        color: var(--new);
+        border: 1px solid rgba(82, 229, 159, 0.5);
+      }
+      .meta {
+        padding: 12px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .meta .row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .meta h3 {
+        font-size: 16px;
+        color: #fff;
+      }
+      .meta .id {
+        color: var(--gold);
+        font-weight: 700;
+        font-size: 12px;
+      }
+      .meta .sub {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .swatches {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 4px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .sw {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        display: inline-block;
+      }
+      .thumbs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 14px 16px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .thumb {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 82px;
+      }
+      .thumb-box {
+        width: 60px;
+        height: 60px;
+        border: 2px solid #6b56b8;
+        border-radius: 10px;
+        background: #2c2152;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .thumb-box img {
+        max-height: 54px;
+        max-width: 54px;
+        object-fit: contain;
+      }
+      .thumb span {
+        font-size: 11px;
+        color: var(--muted);
+        text-align: center;
+      }
+      dialog {
+        width: min(1320px, 96vw);
+        max-height: 94vh;
+        background: #10152c;
+        color: var(--text);
+        border: 1px solid var(--gold);
+        border-radius: 14px;
+        padding: 0;
+        overflow: hidden;
+        margin: auto;
+      }
+      dialog::backdrop {
+        background: rgba(5, 8, 20, 0.85);
+      }
+      .dlg-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+      }
+      .dlg-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding: 14px;
+        max-height: calc(94vh - 64px);
+        overflow: auto;
+      }
+      .dlg-body.single {
+        grid-template-columns: 1fr;
+      }
+      .pane {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        background: #171e3a;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .pane-stage {
+        width: 100%;
+        height: 62vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: auto;
+        border-radius: 8px;
+        padding: 10px;
+      }
+      .pane-stage img {
+        max-height: 100%;
+        width: auto;
+        display: block;
+        transition: transform 0.15s;
+        transform-origin: top center;
+      }
+      .pane-stage.zoom img {
+        max-height: none;
+        width: 1024px;
+        max-width: none;
+      }
+      .pane-info {
+        width: 100%;
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      select {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 12.5px;
+      }
+      .note {
+        max-width: 1440px;
+        margin: 0 auto 14px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: rgba(240, 192, 72, 0.08);
+        border: 1px solid rgba(240, 192, 72, 0.3);
+        color: #f6e6b8;
+        font-size: 12.5px;
+      }
+    </style>
+  </head>
+  <body class="bg-checker">
+    <header>
+      <div class="title">
+        <h1>Guardiões do Cristal — Galeria de Aprovação (Lote 1)</h1>
+        <p>
+          Comparação das 3 referências oficiais preservadas com as 4 novas artes do Lote 1 (separada da tela definitiva do jogo).
+        </p>
+      </div>
+      <div class="controls">
+        <button data-bg="bg-checker" class="active">Tabuleiro</button>
+        <button data-bg="bg-dark">Escuro</button>
+        <button data-bg="bg-gray">Cinza</button>
+        <button data-bg="bg-light">Claro</button>
+        <a class="btn" href="/">← Voltar ao Jogo</a>
+      </div>
+    </header>
+
+    <div class="note">
+      Clique em qualquer personagem para abrir em tamanho ampliado (zoom 1:1 / 1024px) e comparar lado a lado com Pira (ID 2), Rin (ID 8) ou Noa (ID 9).
+    </div>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Referências Oficiais Aprovadas (Preservadas) — IDs 2, 8 e 9</h2>
+      </div>
+      <div id="refs" class="grid refs"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Novas Artes — Lote 1 (Para Aprovação) — IDs 0, 1, 3 e 4</h2>
+      </div>
+      <div id="batch" class="grid batch"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Prévia em Tamanho de Carta / Miniatura (60×60)</h2>
+      </div>
+      <div id="thumbs" class="thumbs"></div>
+    </section>
+
+    <dialog id="modal">
+      <div class="dlg-head">
+        <strong id="dlgTitle"></strong>
+        <div class="controls">
+          <label style="font-size: 12px; color: var(--muted)">
+            Comparar com:
+            <select id="compareSelect">
+              <option value="">Sem comparação</option>
+              <option value="2">Pira (ID 2 · Referência)</option>
+              <option value="8">Rin (ID 8 · Referência)</option>
+              <option value="9">Noa (ID 9 · Referência)</option>
+              <option value="0">Ren (ID 0 · Lote 1)</option>
+              <option value="1">Lia (ID 1 · Lote 1)</option>
+              <option value="3">Yuki (ID 3 · Lote 1)</option>
+              <option value="4">Hana (ID 4 · Lote 1)</option>
+            </select>
+          </label>
+          <button id="zoomBtn">Zoom 100% (Original)</button>
+          <button id="closeBtn">Fechar</button>
+        </div>
+      </div>
+      <div id="dlgBody" class="dlg-body"></div>
+    </dialog>
+
+    <script>
+      const CHARS = [
+        {
+          id: 2,
+          name: "Pira",
+          role: "Maga de área",
+          weapon: "Cajado com orbe esmeralda",
+          hair: "#6f9e4c",
+          col: "#5b2d8e",
+          src: "art/pira_c2_0.webp",
+          kind: "ref",
+          label: "Referência · ID 2",
+          note: "Oficial preservada (byte a byte)",
+        },
+        {
+          id: 8,
+          name: "Rin",
+          role: "Maga de área",
+          weapon: "Armadura gótica negra/púrpura",
+          hair: "#222222",
+          col: "#bb2222",
+          src: "art/rin_c1_0.webp",
+          kind: "ref",
+          label: "Referência · ID 8",
+          note: "Oficial preservada (byte a byte)",
+        },
+        {
+          id: 9,
+          name: "Noa",
+          role: "Lutadora",
+          weapon: "Espada longa de prata",
+          hair: "#dddddd",
+          col: "#333333",
+          src: "art/noa_c2_0.webp",
+          kind: "ref",
+          label: "Referência · ID 9",
+          note: "Oficial preservada (byte a byte)",
+        },
+        {
+          id: 0,
+          name: "Ren",
+          role: "Lutadora",
+          weapon: "Espada larga carmesim/prata",
+          hair: "#cc3333",
+          col: "#e8455a",
+          src: "art/ren_c1_0.webp",
+          kind: "new",
+          label: "Nova Arte · ID 0",
+          note: "Cabelo curto vermelho, armadura de cavaleira",
+        },
+        {
+          id: 1,
+          name: "Lia",
+          role: "Atiradora",
+          weapon: "Arco longo élfico",
+          hair: "#ffdd66",
+          col: "#3fbf6f",
+          src: "art/lia_c1_0.webp",
+          kind: "new",
+          label: "Nova Arte · ID 1",
+          note: "Orelhas élficas, trança lateral loira, verde esmeralda",
+        },
+        {
+          id: 3,
+          name: "Yuki",
+          role: "Controle",
+          weapon: "Cajado de floco de neve",
+          hair: "#eeeeff",
+          col: "#45c4ee",
+          src: "art/yuki_c1_0.webp",
+          kind: "new",
+          label: "Nova Arte · ID 3",
+          note: "Rabo de cavalo branco-gelado, túnica ciano/prata",
+        },
+        {
+          id: 4,
+          name: "Hana",
+          role: "Suporte",
+          weapon: "Cajado com sino de vidro",
+          hair: "#ffaacc",
+          col: "#d69cff",
+          src: "art/hana_c1_0.webp",
+          kind: "new",
+          label: "Nova Arte · ID 4",
+          note: "Cabelo rosa ondulado, coroa dourada, vestido lilás",
+        },
+      ];
+
+      const refsEl = document.getElementById("refs");
+      const batchEl = document.getElementById("batch");
+      const thumbsEl = document.getElementById("thumbs");
+      const modal = document.getElementById("modal");
+      const dlgTitle = document.getElementById("dlgTitle");
+      const dlgBody = document.getElementById("dlgBody");
+      const compareSelect = document.getElementById("compareSelect");
+      const zoomBtn = document.getElementById("zoomBtn");
+      let activeId = null;
+      let zoomed = false;
+
+      function makeCard(c) {
+        const el = document.createElement("article");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="stage">
+            <span class="badge ${c.kind}">${c.label}</span>
+            <img src="${c.src}" alt="${c.name}" loading="eager" />
+          </div>
+          <div class="meta">
+            <div class="row">
+              <h3>${c.name}</h3>
+              <span class="id">ID ${c.id}</span>
+            </div>
+            <div class="sub">${c.role} · ${c.weapon}</div>
+            <div class="sub" data-res="${c.id}">Carregando resolução...</div>
+            <div class="swatches">
+              <span class="sw" style="background:${c.hair}"></span> Cabelo
+              <span class="sw" style="background:${c.col}; margin-left:6px"></span> Tema
+            </div>
+          </div>
+        `;
+        const img = el.querySelector("img");
+        const resEl = el.querySelector(`[data-res="${c.id}"]`);
+        const showRes = () => {
+          resEl.textContent = `${img.naturalWidth} × ${img.naturalHeight} px · ${c.src}`;
+        };
+        if (img.complete && img.naturalWidth) showRes();
+        else img.onload = showRes;
+        el.onclick = () => openModal(c.id);
+        return el;
+      }
+
+      CHARS.forEach((c) => {
+        (c.kind === "ref" ? refsEl : batchEl).appendChild(makeCard(c));
+        const th = document.createElement("div");
+        th.className = "thumb";
+        th.innerHTML = `<div class="thumb-box"><img src="${c.src}" alt="${c.name}" /></div><span>${c.name} (#${c.id})</span>`;
+        th.onclick = () => openModal(c.id);
+        thumbsEl.appendChild(th);
+      });
+
+      function renderPane(c) {
+        return `
+          <div class="pane">
+            <div class="pane-stage ${zoomed ? "zoom" : ""}">
+              <img src="${c.src}" alt="${c.name}" />
+            </div>
+            <div class="pane-info">
+              <strong>${c.name} (ID ${c.id}) — ${c.kind === "ref" ? "Referência oficial" : "Nova arte Lote 1"}</strong>
+              <span>${c.role} · ${c.note}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderModal() {
+        const primary = CHARS.find((c) => c.id === activeId);
+        if (!primary) return;
+        const cmpId = compareSelect.value === "" ? null : Number(compareSelect.value);
+        const cmp = cmpId !== null ? CHARS.find((c) => c.id === cmpId) : null;
+        dlgTitle.textContent = `${primary.name} (ID ${primary.id})${cmp ? ` vs ${cmp.name} (ID ${cmp.id})` : ""}`;
+        dlgBody.className = cmp ? "dlg-body" : "dlg-body single";
+        dlgBody.innerHTML = renderPane(primary) + (cmp ? renderPane(cmp) : "");
+        zoomBtn.textContent = zoomed ? "Ajustar à tela" : "Zoom 100% (Original)";
+      }
+
+      function openModal(id) {
+        activeId = id;
+        zoomed = false;
+        compareSelect.value = id === 2 ? "" : "2";
+        renderModal();
+        if (!modal.open) modal.showModal();
+      }
+
+      compareSelect.onchange = renderModal;
+      zoomBtn.onclick = () => {
+        zoomed = !zoomed;
+        renderModal();
+      };
+      document.getElementById("closeBtn").onclick = () => modal.close();
+
+      document.querySelectorAll("[data-bg]").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("[data-bg]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.body.className = btn.dataset.bg;
+        };
+      });
+    </script>
+  </body>
+</html>
